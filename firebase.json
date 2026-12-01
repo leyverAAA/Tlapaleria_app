@@ -1,0 +1,28 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "tlapaleria-app-pos",
+          "appId": "1:913136401640:android:095c55470524d72bdb9d5d",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "tlapaleria-app-pos",
+          "configurations": {
+            "android": "1:913136401640:android:095c55470524d72bdb9d5d",
+            "ios": "1:913136401640:ios:dc7839ef1e573e8bdb9d5d",
+            "web": "1:913136401640:web:737a148addaa85a9db9d5d",
+            "windows": "1:913136401640:web:405f4851d5ed294bdb9d5d"
+          }
+        }
+      }
+    }
+  }
+}

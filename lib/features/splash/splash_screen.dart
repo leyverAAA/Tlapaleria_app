@@ -1,10 +1,14 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 import '/core/routes/app_routes.dart';
 import '/core/theme/app_theme.dart';
+import '/features/auth/auth_provider.dart';
+import '/features/catalog/product_provider.dart';
+import '/features/sales/sales_provider.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -19,12 +23,28 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(seconds: 2), () {
+    _timer = Timer(const Duration(seconds: 2), _navigateNext);
+  }
+
+  Future<void> _navigateNext() async {
+    if (!mounted) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
+
+    final auth = context.read<AuthProvider>();
+    final products = context.read<ProductProvider>();
+    final sales = context.read<SalesProvider>();
+
+    final user = await auth.resolveInitialSession();
+    if (!mounted) return;
+
+    if (user != null) {
+      await Future.wait([products.loadProducts(), sales.loadSales()]);
       if (!mounted) return;
-      final route = ModalRoute.of(context);
-      if (route != null && !route.isCurrent) return;
       Navigator.pushReplacementNamed(context, AppRoutes.home);
-    });
+    } else {
+      Navigator.pushReplacementNamed(context, AppRoutes.auth);
+    }
   }
 
   @override
@@ -38,7 +58,7 @@ class _SplashScreenState extends State<SplashScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppTheme.lightStatusIcons,
       child: Scaffold(
-        backgroundColor: AppColors.charcoal,
+        backgroundColor: AppColors.primaryOrange,
         body: Stack(
           fit: StackFit.expand,
           children: [
@@ -48,7 +68,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   gradient: RadialGradient(
                     center: Alignment(0.95, -0.75),
                     radius: 1.05,
-                    colors: [Color(0x42FF8A00), Color(0x00FF8A00)],
+                    colors: [Color(0x55FFFFFF), Color(0x00FFFFFF)],
                   ),
                 ),
               ),
@@ -59,7 +79,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   gradient: RadialGradient(
                     center: Alignment(-1.0, 1.05),
                     radius: 0.9,
-                    colors: [Color(0x1AFF8A00), Color(0x00FF8A00)],
+                    colors: [Color(0x33F97316), Color(0x00F97316)],
                   ),
                 ),
               ),
@@ -133,12 +153,7 @@ class _SplashScreenState extends State<SplashScreen> {
                             height: 4,
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(999),
-                              gradient: const LinearGradient(
-                                colors: [
-                                  AppColors.brandOrange,
-                                  AppColors.primaryOrange,
-                                ],
-                              ),
+                              color: Colors.white.withValues(alpha: 0.85),
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -149,7 +164,7 @@ class _SplashScreenState extends State<SplashScreen> {
                               fontFamily: AppTheme.bodyFont,
                               fontSize: 13.5,
                               height: 1.4,
-                              color: Color(0xB3FFFFFF),
+                              color: Color(0xE6FFFFFF),
                             ),
                           ),
                           const SizedBox(height: 36),
@@ -159,8 +174,8 @@ class _SplashScreenState extends State<SplashScreen> {
                               width: 168,
                               child: LinearProgressIndicator(
                                 minHeight: 4,
-                                backgroundColor: Color(0x24FFFFFF),
-                                color: AppColors.brandOrange,
+                                backgroundColor: Color(0x3DFFFFFF),
+                                color: Colors.white,
                               ),
                             ),
                           ),
@@ -171,7 +186,7 @@ class _SplashScreenState extends State<SplashScreen> {
                               fontFamily: AppTheme.bodyFont,
                               fontSize: 11.5,
                               letterSpacing: 0.2,
-                              color: Color(0x80FFFFFF),
+                              color: Color(0xCCFFFFFF),
                             ),
                           ),
                         ],
@@ -179,7 +194,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     ),
                     const Spacer(),
                     const Text(
-                      'Proyecto Final Flutter · v1.0.0',
+                      'Proyecto Final Flutter · v2.0.0',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: AppTheme.bodyFont,

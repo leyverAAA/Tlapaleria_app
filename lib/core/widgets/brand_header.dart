@@ -1,16 +1,39 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '/core/theme/app_theme.dart';
 
-/// Placa blanca con el logotipo oficial, legible sobre fondos oscuros.
+/// Logotipo de marca en versión blanca (sobre naranja) o estándar (sobre claro).
 class BrandLogo extends StatelessWidget {
   final double height;
   final bool withBorder;
+  final bool whiteOnOrange;
 
-  const BrandLogo({super.key, this.height = 36, this.withBorder = false});
+  const BrandLogo({
+    super.key,
+    this.height = 36,
+    this.withBorder = false,
+    this.whiteOnOrange = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final logoImage = SizedBox(
+      width: height * 1.82,
+      height: height,
+      child: Image.asset(
+        'assets/images/Logo.png',
+        fit: BoxFit.contain,
+        semanticLabel: 'Logotipo de Tlapalería App',
+      ),
+    );
+
+    if (whiteOnOrange) {
+      return ColorFiltered(
+        colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+        child: logoImage,
+      );
+    }
+
     return Container(
       padding: EdgeInsets.symmetric(horizontal: height * 0.18, vertical: 6),
       decoration: BoxDecoration(
@@ -18,20 +41,12 @@ class BrandLogo extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         border: withBorder ? Border.all(color: AppColors.border) : null,
       ),
-      child: SizedBox(
-        width: height * 1.82,
-        height: height,
-        child: Image.asset(
-          'assets/images/Logo.png',
-          fit: BoxFit.contain,
-          semanticLabel: 'Logotipo de Tlapalería App',
-        ),
-      ),
+      child: logoImage,
     );
   }
 }
 
-/// Encabezado de marca con fondo carbón, destellos naranja y diagonales.
+/// Encabezado de marca naranja sólido con logotipo blanco centrado.
 class BrandHeader extends StatelessWidget {
   final String eyebrow;
   final String title;
@@ -47,7 +62,7 @@ class BrandHeader extends StatelessWidget {
     this.trailing,
     this.child,
     this.showLogo = true,
-    this.padding = const EdgeInsets.fromLTRB(20, 14, 20, 24),
+    this.padding = const EdgeInsets.fromLTRB(20, 8, 20, 14),
   });
 
   @override
@@ -56,125 +71,52 @@ class BrandHeader extends StatelessWidget {
       borderRadius: const BorderRadius.vertical(
         bottom: Radius.circular(AppRadius.hero),
       ),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [AppColors.charcoal, AppColors.charcoalSoft],
+      child: ColoredBox(
+        color: AppColors.primaryOrange,
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: padding,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showLogo)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const SizedBox(width: 48),
+                      const Expanded(
+                        child: Center(
+                          child: BrandLogo(height: 38, whiteOnOrange: true),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 48,
+                        child: trailing ?? const SizedBox.shrink(),
+                      ),
+                    ],
+                  )
+                else if (trailing != null)
+                  Align(alignment: Alignment.centerRight, child: trailing!),
+                const SizedBox(height: 4),
+                Text(
+                  title,
+                  textAlign: showLogo ? TextAlign.center : TextAlign.start,
+                  style: const TextStyle(
+                    fontFamily: AppTheme.displayFont,
+                    fontSize: 21,
+                    height: 1.1,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                    color: Colors.white,
+                  ),
+                ),
+                if (child != null) ...[const SizedBox(height: 12), child!],
+              ],
+            ),
           ),
         ),
-        child: Stack(
-          children: [
-            const Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(painter: _HeaderPainter()),
-              ),
-            ),
-            SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: padding,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        if (showLogo) ...[
-                          const BrandLogo(height: 30),
-                          const SizedBox(width: 14),
-                        ],
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                eyebrow.toUpperCase(),
-                                style: const TextStyle(
-                                  fontFamily: AppTheme.bodyFont,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 1.6,
-                                  color: AppColors.brandOrangeLight,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                title,
-                                style: const TextStyle(
-                                  fontFamily: AppTheme.displayFont,
-                                  fontSize: 26,
-                                  height: 1.1,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.4,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (trailing != null) ...[
-                          const SizedBox(width: 8),
-                          trailing!,
-                        ],
-                      ],
-                    ),
-                    if (child != null) ...[const SizedBox(height: 18), child!],
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
-}
-
-class _HeaderPainter extends CustomPainter {
-  const _HeaderPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final glowCenter = Offset(size.width * 0.92, -size.height * 0.1);
-    final glowRect = Rect.fromCircle(center: glowCenter, radius: 230);
-    final glowPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          AppColors.brandOrange.withValues(alpha: 0.28),
-          AppColors.brandOrange.withValues(alpha: 0),
-        ],
-      ).createShader(glowRect);
-    canvas.drawCircle(glowCenter, 230, glowPaint);
-
-    final stripePaint = Paint()
-      ..color = AppColors.brandOrange.withValues(alpha: 0.6);
-    canvas.save();
-    canvas.translate(-32, -26);
-    canvas.rotate(0.68);
-    for (var i = 0; i < 3; i++) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(0, i * 18.0, 110, 7),
-          const Radius.circular(5),
-        ),
-        stripePaint,
-      );
-    }
-    canvas.restore();
-
-    final accentPaint = Paint()
-      ..color = AppColors.brandOrange.withValues(alpha: 0.55);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(size.width - 74, size.height - 10, 54, 4),
-        const Radius.circular(4),
-      ),
-      accentPaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

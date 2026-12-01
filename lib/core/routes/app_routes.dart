@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '/features/auth/auth_screen.dart';
+import '/features/catalog/product_form_screen.dart';
 import '/features/product_detail/product_detail_screen.dart';
 import '/features/shell/app_shell.dart';
 import '/features/splash/splash_screen.dart';
@@ -7,14 +9,17 @@ import '/models/product.dart';
 
 class AppRoutes {
   static const splash = '/';
+  static const auth = '/auth';
   static const home = '/home';
   static const catalog = '/catalog';
   static const detail = '/detail';
   static const cart = '/cart';
   static const profile = '/profile';
+  static const productForm = '/product-form';
 
   static Map<String, WidgetBuilder> get routes => {
     splash: (_) => const SplashScreen(),
+    auth: (_) => const AuthScreen(),
     home: (_) => const AppShell(initialIndex: 0),
     catalog: (_) => const AppShell(initialIndex: 1),
     cart: (_) => const AppShell(initialIndex: 2),
@@ -48,6 +53,16 @@ class AppRoutes {
         settings: settings,
       );
     }
+
+    if (settings.name == productForm) {
+      final arg = settings.arguments;
+      final product = arg is Product ? arg : null;
+      return MaterialPageRoute(
+        builder: (_) => ProductFormScreen(product: product),
+        settings: settings,
+      );
+    }
+
     return null;
   }
 
@@ -74,9 +89,9 @@ class AppRoutes {
                 Text(message, textAlign: TextAlign.center),
                 const SizedBox(height: 20),
                 FilledButton.icon(
-                  onPressed: () =>
-                      Navigator.of(context)
-                          .pushNamedAndRemoveUntil(home, (route) => false),
+                  onPressed: () => Navigator.of(
+                    context,
+                  ).pushNamedAndRemoveUntil(home, (route) => false),
                   icon: const Icon(Icons.home_outlined),
                   label: const Text('Volver al inicio'),
                 ),

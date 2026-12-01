@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "913136401640",
+    "project_id": "tlapaleria-app-pos",
+    "storage_bucket": "tlapaleria-app-pos.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:913136401640:android:095c55470524d72bdb9d5d",
+        "android_client_info": {
+          "package_name": "com.example.tlapaleria_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBKqPOxe8RaR__yv152i1dzBqVmErCqoLo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

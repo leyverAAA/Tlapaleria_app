@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '/core/theme/app_theme.dart';
@@ -7,6 +7,9 @@ import '/core/widgets/custom_button.dart';
 import '/core/widgets/empty_state.dart';
 import '/core/widgets/product_image_tile.dart';
 import '/core/widgets/quantity_stepper.dart';
+import '/features/auth/auth_provider.dart';
+import '/features/catalog/product_provider.dart';
+import '/features/sales/sales_provider.dart';
 import '/features/shell/navigation_controller.dart';
 import 'cart_provider.dart';
 
@@ -50,8 +53,8 @@ class CartScreen extends StatelessWidget {
         title: const Text('Confirmar cobro'),
         content: Text(
           'Se cobrará un total de ${formatoPrecio(total)} por '
-          '$itemCount artículo${itemCount == 1 ? '' : 's'}.\n\n'
-          'Esta venta es simulada y no se guardará en el historial.',
+          '$itemCount artículo${itemCount == 1 ? '' : 's'} y se registrará en '
+          'el historial del día.',
         ),
         actions: [
           TextButton(
@@ -70,14 +73,25 @@ class CartScreen extends StatelessWidget {
 
     final navigation = context.read<NavigationController>();
     final messenger = ScaffoldMessenger.of(context);
+    final salesProvider = context.read<SalesProvider>();
+    final productProvider = context.read<ProductProvider>();
+    final seller = context.read<AuthProvider>().currentUser;
+    final soldItems = List<CartItem>.from(cart.items);
+
+    await salesProvider.recordSale(
+      items: soldItems,
+      total: total,
+      seller: seller,
+    );
+    await productProvider.applySaleStockChanges(soldItems);
     cart.clear();
+
+    if (!context.mounted) return;
     navigation.goToHome();
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text('Venta cobrada (simulada): ${formatoPrecio(total)}'),
-        ),
+        SnackBar(content: Text('Venta registrada: ${formatoPrecio(total)}')),
       );
   }
 
@@ -127,6 +141,7 @@ class CartScreen extends StatelessWidget {
                       return _CartItemCard(
                         productName: item.product.name,
                         category: item.product.category,
+                        imagePath: item.product.image,
                         unitPrice: item.product.price,
                         quantity: item.quantity,
                         subtotal: item.subtotal,
@@ -151,6 +166,7 @@ class CartScreen extends StatelessWidget {
 class _CartItemCard extends StatelessWidget {
   final String productName;
   final String category;
+  final String imagePath;
   final double unitPrice;
   final int quantity;
   final double subtotal;
@@ -161,6 +177,7 @@ class _CartItemCard extends StatelessWidget {
   const _CartItemCard({
     required this.productName,
     required this.category,
+    required this.imagePath,
     required this.unitPrice,
     required this.quantity,
     required this.subtotal,
@@ -183,13 +200,21 @@ class _CartItemCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
+              Container(
                 width: 68,
                 height: 68,
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: AppRadius.mdAll,
+                  border: Border.all(color: AppColors.border),
+                ),
                 child: ProductImageTile(
+                  imagePath: imagePath,
                   category: category,
                   iconSize: 28,
-                  borderRadius: AppRadius.mdAll,
+                  borderRadius: AppRadius.smAll,
+                  fit: BoxFit.contain,
                 ),
               ),
               const SizedBox(width: 12),
@@ -318,7 +343,7 @@ class _CheckoutBar extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: CustomButton(
-                label: 'Cobrar (simulado)',
+                label: 'Cobrar venta',
                 icon: Icons.payments_outlined,
                 onPressed: onCheckout,
               ),

@@ -1,16 +1,20 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '/core/routes/app_routes.dart';
 import '/core/theme/app_theme.dart';
 import '/core/utils/category_visual.dart';
 import '/core/utils/formato.dart';
 import '/core/widgets/cart_action_button.dart';
 import '/core/widgets/custom_button.dart';
 import '/core/widgets/product_image_tile.dart';
+import '/core/widgets/stock_editor_dialog.dart';
+import '/features/auth/auth_provider.dart';
 import '/features/cart/cart_provider.dart';
+import '/features/catalog/product_provider.dart';
 import '/features/shell/navigation_controller.dart';
 import '/models/product.dart';
 
@@ -36,8 +40,23 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     super.dispose();
   }
 
-  void _addToCart() {
-    context.read<CartProvider>().add(widget.product);
+  void _addToCart(Product product) {
+    final cart = context.read<CartProvider>();
+    if (product.stock <= 0 || cart.quantityOf(product.id) >= product.stock) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'No hay suficiente inventario de ${product.name} '
+              '(disponible: ${product.stock}).',
+            ),
+          ),
+        );
+      return;
+    }
+
+    cart.add(product);
     HapticFeedback.selectionClick();
 
     _messageTimer?.cancel();
@@ -57,17 +76,36 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final product = widget.product;
+    final product =
+        context.watch<ProductProvider>().findById(widget.product.id) ??
+        widget.product;
+    final isAdmin = context.watch<AuthProvider>().isAdmin;
     final visual = CategoryVisual.of(product.category);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final outOfStock = product.stock <= 0;
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Detalle de producto'),
-        actions: const [
-          CartActionButton(icon: Icons.shopping_cart),
-          SizedBox(width: 4),
+        actions: [
+          if (isAdmin)
+            IconButton(
+              tooltip: 'Editar producto',
+              onPressed: () => Navigator.pushNamed(
+                context,
+                AppRoutes.productForm,
+                arguments: product,
+              ),
+              icon: const Icon(Icons.edit_outlined),
+            ),
+          const CartActionButton(
+            icon: Icons.shopping_cart,
+            color: Colors.white,
+            badgeColor: Colors.white,
+            badgeTextColor: AppColors.primaryOrange,
+          ),
+          const SizedBox(width: 4),
         ],
       ),
       body: Stack(
@@ -80,13 +118,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SizedBox(
+                      Container(
                         height: 232,
                         width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: AppRadius.xlAll,
+                          border: Border.all(color: AppColors.border),
+                        ),
                         child: ProductImageTile(
+                          imagePath: product.image,
                           category: product.category,
                           iconSize: 88,
-                          borderRadius: AppRadius.xlAll,
+                          borderRadius: AppRadius.lgAll,
+                          fit: BoxFit.contain,
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -131,25 +177,35 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6EC),
+                              color: outOfStock
+                                  ? const Color(0xFFFEE2E2)
+                                  : const Color(0xFFEFF6EC),
                               borderRadius: BorderRadius.circular(999),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Icons.check_circle_rounded,
+                                  outOfStock
+                                      ? Icons.cancel_outlined
+                                      : Icons.check_circle_rounded,
                                   size: 13,
-                                  color: AppColors.success,
+                                  color: outOfStock
+                                      ? AppColors.danger
+                                      : AppColors.success,
                                 ),
-                                SizedBox(width: 5),
+                                const SizedBox(width: 5),
                                 Text(
-                                  'Disponible',
+                                  outOfStock
+                                      ? 'Sin stock'
+                                      : 'Disponible · ${product.stock}',
                                   style: TextStyle(
                                     fontFamily: AppTheme.bodyFont,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: AppColors.success,
+                                    color: outOfStock
+                                        ? AppColors.danger
+                                        : AppColors.success,
                                   ),
                                 ),
                               ],
@@ -204,6 +260,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             ),
                             const SizedBox(height: 10),
                             _DetailRow(
+                              label: 'Inventario',
+                              value: '${product.stock} unidades',
+                            ),
+                            const SizedBox(height: 10),
+                            _DetailRow(
                               label: 'Código',
                               value: 'PROD-${product.id.padLeft(3, '0')}',
                             ),
@@ -215,11 +276,41 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           ],
                         ),
                       ),
+                      if (isAdmin) ...[
+                        const SizedBox(height: 12),
+                        _InfoCard(
+                          title: 'Inventario (Administrador)',
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Cantidad actual: ${product.stock}',
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: () =>
+                                    showStockEditorDialog(context, product),
+                                icon: const Icon(
+                                  Icons.inventory_2_outlined,
+                                  size: 18,
+                                ),
+                                label: const Text('Editar cantidad'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
               ),
-              _PurchaseBar(price: product.price, onAdd: _addToCart),
+              _PurchaseBar(
+                price: product.price,
+                outOfStock: outOfStock,
+                onAdd: () => _addToCart(product),
+              ),
             ],
           ),
           Positioned(
@@ -294,9 +385,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
 class _PurchaseBar extends StatelessWidget {
   final double price;
+  final bool outOfStock;
   final VoidCallback onAdd;
 
-  const _PurchaseBar({required this.price, required this.onAdd});
+  const _PurchaseBar({
+    required this.price,
+    required this.outOfStock,
+    required this.onAdd,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -322,8 +418,9 @@ class _PurchaseBar extends StatelessWidget {
               children: [
                 Text(
                   'Total',
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: AppColors.inkMuted),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.inkMuted,
+                  ),
                 ),
                 const Spacer(),
                 Text(
@@ -341,11 +438,17 @@ class _PurchaseBar extends StatelessWidget {
             const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
-              child: CustomButton(
-                label: 'Agregar a la venta',
-                icon: Icons.add_shopping_cart_rounded,
-                onPressed: onAdd,
-              ),
+              child: outOfStock
+                  ? FilledButton.icon(
+                      onPressed: null,
+                      icon: const Icon(Icons.remove_shopping_cart_outlined),
+                      label: const Text('Sin inventario disponible'),
+                    )
+                  : CustomButton(
+                      label: 'Agregar a la venta',
+                      icon: Icons.add_shopping_cart_rounded,
+                      onPressed: onAdd,
+                    ),
             ),
           ],
         ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -10,8 +10,10 @@ import '/core/widgets/category_circle.dart';
 import '/core/widgets/empty_state.dart';
 import '/core/widgets/product_card.dart';
 import '/core/widgets/section_header.dart';
-import '/data/repositories/product_repository.dart';
+import '/core/widgets/stock_editor_dialog.dart';
+import '/features/auth/auth_provider.dart';
 import '/features/cart/cart_provider.dart';
+import '/features/catalog/product_provider.dart';
 import '/features/shell/navigation_controller.dart';
 import '/models/product.dart';
 
@@ -23,32 +25,14 @@ class CatalogScreen extends StatefulWidget {
 }
 
 class _CatalogScreenState extends State<CatalogScreen> {
-  final ProductRepository _repository = ProductRepository();
   final TextEditingController _searchController = TextEditingController();
-  List<Product> _products = [];
   String _query = '';
   String? _category;
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  Future<void> _load() async {
-    final products = await _repository.getProducts();
-    if (!mounted) return;
-    setState(() {
-      _products = products;
-      _loading = false;
-    });
   }
 
   bool get _hasFilters => _query.trim().isNotEmpty || _category != null;
@@ -62,9 +46,26 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   void _addProduct(Product product) {
-    context.read<CartProvider>().add(product);
-    final navigation = context.read<NavigationController>();
+    final cart = context.read<CartProvider>();
     final messenger = ScaffoldMessenger.of(context);
+    final currentQty = cart.quantityOf(product.id);
+
+    if (product.stock <= 0 || currentQty >= product.stock) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              'No hay suficiente inventario de ${product.name} '
+              '(disponible: ${product.stock}).',
+            ),
+          ),
+        );
+      return;
+    }
+
+    cart.add(product);
+    final navigation = context.read<NavigationController>();
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -82,14 +83,41 @@ class _CatalogScreenState extends State<CatalogScreen> {
       );
   }
 
+  Future<void> _openCreateProduct() async {
+    final created = await Navigator.pushNamed(context, AppRoutes.productForm);
+    if (created == true && mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Producto guardado en el catálogo.')),
+        );
+    }
+  }
+
+  Future<void> _editStock(Product product) async {
+    final updated = await showStockEditorDialog(context, product);
+    if (updated && mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('Inventario de ${product.name} actualizado.')),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final categories = ['Todos', ..._products.map((p) => p.category).toSet()];
+    final productProvider = context.watch<ProductProvider>();
+    final isAdmin = context.watch<AuthProvider>().isAdmin;
+    final products = productProvider.products;
+    final loading = productProvider.isLoading;
+
+    final categories = ['Todos', ...products.map((p) => p.category).toSet()];
     final query = _query.trim().toLowerCase();
     final textScale = MediaQuery.textScalerOf(context).scale(1);
-    final categoryRowHeight = 88 + (textScale - 1).clamp(0.0, 1.2) * 26;
+    final categoryRowHeight = 82 + (textScale - 1).clamp(0.0, 1.2) * 24;
 
-    final filtered = _products.where((p) {
+    final filtered = products.where((p) {
       final matchesQuery =
           query.isEmpty || p.name.toLowerCase().contains(query);
       final matchesCategory = _category == null || p.category == _category;
@@ -100,6 +128,15 @@ class _CatalogScreenState extends State<CatalogScreen> {
       value: AppTheme.lightStatusIcons,
       child: Scaffold(
         backgroundColor: AppColors.background,
+        floatingActionButton: isAdmin
+            ? FloatingActionButton.extended(
+                onPressed: _openCreateProduct,
+                backgroundColor: AppColors.primaryOrange,
+                foregroundColor: Colors.white,
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Nuevo producto'),
+              )
+            : null,
         body: Column(
           children: [
             BrandHeader(
@@ -108,8 +145,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
               trailing: const CartActionButton(
                 icon: Icons.shopping_cart,
                 color: Colors.white,
-                badgeColor: AppColors.brandOrange,
-                badgeTextColor: AppColors.charcoal,
+                badgeColor: Colors.white,
+                badgeTextColor: AppColors.primaryOrange,
               ),
               child: TextField(
                 controller: _searchController,
@@ -138,7 +175,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 2),
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
               child: SectionHeader(
                 title: 'Categorías',
                 actionLabel: 'Ver todas',
@@ -175,13 +212,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 children: [
                   Expanded(
                     child: Text(
-                      _loading
+                      loading
                           ? 'Cargando productos'
                           : '${filtered.length} producto${filtered.length == 1 ? '' : 's'}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
-                  if (_hasFilters && !_loading)
+                  if (_hasFilters && !loading)
                     TextButton(
                       onPressed: _clearFilters,
                       style: TextButton.styleFrom(
@@ -194,7 +231,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
               ),
             ),
             Expanded(
-              child: _loading
+              child: loading && products.isEmpty
                   ? const Center(child: CircularProgressIndicator())
                   : filtered.isEmpty
                   ? EmptyState(
@@ -211,36 +248,24 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     )
                   : LayoutBuilder(
                       builder: (context, constraints) {
+                        final columnas = constraints.maxWidth < 600 ? 2 : 3;
                         final scale = MediaQuery.textScalerOf(context).scale(1);
-                        final useGrid =
-                            constraints.maxWidth >= 380 && scale <= 1.1;
-
-                        if (!useGrid) {
-                          return ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-                            itemCount: filtered.length,
-                            separatorBuilder: (_, index) =>
-                                const SizedBox(height: 10),
-                            itemBuilder: (context, index) {
-                              final product = filtered[index];
-                              return ProductCard(
-                                product: product,
-                                horizontal: true,
-                                onTap: () => _openDetail(product),
-                                onAdd: () => _addProduct(product),
-                              );
-                            },
-                          );
-                        }
+                        final cardHeight =
+                            214 + (scale - 1).clamp(0.0, 1.5) * 48;
 
                         return GridView.builder(
-                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            6,
+                            16,
+                            isAdmin ? 88 : 24,
+                          ),
                           gridDelegate:
-                              const SliverGridDelegateWithMaxCrossAxisExtent(
-                                maxCrossAxisExtent: 220,
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: columnas,
                                 crossAxisSpacing: 12,
                                 mainAxisSpacing: 12,
-                                mainAxisExtent: 246,
+                                mainAxisExtent: cardHeight,
                               ),
                           itemCount: filtered.length,
                           itemBuilder: (context, index) {
@@ -249,6 +274,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
                               product: product,
                               onTap: () => _openDetail(product),
                               onAdd: () => _addProduct(product),
+                              onEditStock: isAdmin
+                                  ? () => _editStock(product)
+                                  : null,
                             );
                           },
                         );

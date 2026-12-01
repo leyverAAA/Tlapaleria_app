@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '/core/theme/app_theme.dart';
 import '/core/utils/category_visual.dart';
 
-/// Círculo de categoría al estilo del catálogo de referencia.
+/// Círculo de categoría uniforme: círculo blanco con sombra suave e imagen o ícono limpio.
 class CategoryCircle extends StatelessWidget {
   final String label;
   final bool selected;
@@ -21,6 +21,7 @@ class CategoryCircle extends StatelessWidget {
     final isAll = label == 'Todos';
     final visual = CategoryVisual.of(label);
     final icon = isAll ? Icons.apps_rounded : visual.icon;
+    final imagePath = isAll ? null : visual.imagePath;
 
     return Semantics(
       button: true,
@@ -37,28 +38,43 @@ class CategoryCircle extends StatelessWidget {
               AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOut,
-                width: 56,
-                height: 56,
+                width: 50,
+                height: 50,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: selected ? AppColors.primaryOrange : null,
-                  gradient: selected
-                      ? null
-                      : LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: visual.gradient,
-                        ),
+                  color: Colors.white,
                   border: Border.all(
-                    color: selected ? AppColors.primaryOrange : Colors.white,
-                    width: 2,
+                    color: selected
+                        ? AppColors.primaryOrange
+                        : AppColors.border,
+                    width: selected ? 2.2 : 1,
                   ),
-                  boxShadow: selected ? AppShadows.card : null,
+                  boxShadow: AppShadows.softCircle,
                 ),
-                child: Icon(
-                  icon,
-                  size: 25,
-                  color: selected ? Colors.white : visual.accent,
+                child: ClipOval(
+                  child: imagePath != null
+                      ? Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Image.asset(
+                            imagePath,
+                            fit: BoxFit.contain,
+                            excludeFromSemantics: true,
+                            errorBuilder: (context, error, stackTrace) => Icon(
+                              icon,
+                              size: 24,
+                              color: selected
+                                  ? AppColors.primaryOrange
+                                  : AppColors.ink,
+                            ),
+                          ),
+                        )
+                      : Icon(
+                          icon,
+                          size: 25,
+                          color: selected
+                              ? AppColors.primaryOrange
+                              : AppColors.ink,
+                        ),
                 ),
               ),
               const SizedBox(height: 7),

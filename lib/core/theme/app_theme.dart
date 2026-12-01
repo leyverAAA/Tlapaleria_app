@@ -1,19 +1,19 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 /// Paleta de marca de Tlapalería App.
 ///
-/// El naranja vibrante se reserva para acentos y gradientes; el naranja
-/// profundo garantiza contraste AA cuando hay texto encima.
+/// Naranja vibrante tipo construcción (#FF6B00 / #F97316) para cabeceras,
+/// botones, precios y acentos principales.
 class AppColors {
   const AppColors._();
 
-  static const Color brandOrange = Color(0xFFFF8A00);
-  static const Color brandOrangeLight = Color(0xFFFFB25C);
-  static const Color primaryOrange = Color(0xFFC2410C);
-  static const Color orangeDeep = Color(0xFF9A3412);
-  static const Color orangeTint = Color(0xFFFFF1E0);
-  static const Color orangeTintStrong = Color(0xFFFFE0BC);
+  static const Color primaryOrange = Color(0xFFFF6B00);
+  static const Color brandOrange = Color(0xFFF97316);
+  static const Color brandOrangeLight = Color(0xFFFB923C);
+  static const Color orangeDeep = Color(0xFFEA580C);
+  static const Color orangeTint = Color(0xFFFFF3E8);
+  static const Color orangeTintStrong = Color(0xFFFFDFC4);
 
   static const Color charcoal = Color(0xFF151515);
   static const Color charcoalSoft = Color(0xFF23201D);
@@ -50,7 +50,11 @@ class AppShadows {
   const AppShadows._();
 
   static const List<BoxShadow> card = [
-    BoxShadow(color: Color(0x0A000000), blurRadius: 18, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x0D000000), blurRadius: 14, offset: Offset(0, 4)),
+  ];
+
+  static const List<BoxShadow> softCircle = [
+    BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 4)),
   ];
 
   static const List<BoxShadow> floating = [
@@ -78,8 +82,8 @@ class AppTheme {
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
     statusBarBrightness: Brightness.dark,
-    systemNavigationBarColor: AppColors.charcoal,
-    systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarColor: AppColors.surface,
+    systemNavigationBarIconBrightness: Brightness.dark,
   );
 
   static ThemeData light() {
@@ -89,11 +93,11 @@ class AppTheme {
       onPrimary: Colors.white,
       primaryContainer: AppColors.orangeTint,
       onPrimaryContainer: AppColors.orangeDeep,
-      secondary: AppColors.charcoal,
+      secondary: AppColors.brandOrange,
       onSecondary: Colors.white,
       secondaryContainer: AppColors.orangeTintStrong,
       onSecondaryContainer: AppColors.orangeDeep,
-      tertiary: AppColors.brandOrange,
+      tertiary: AppColors.brandOrangeLight,
       onTertiary: AppColors.charcoal,
       error: AppColors.danger,
       onError: Colors.white,
@@ -116,62 +120,59 @@ class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.background,
       textTheme: _textTheme(),
-      appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.surface,
-        foregroundColor: AppColors.ink,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: AppColors.primaryOrange,
+        foregroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        systemOverlayStyle: darkStatusIcons,
-        titleTextStyle: const TextStyle(
+        systemOverlayStyle: lightStatusIcons,
+        titleTextStyle: TextStyle(
           fontFamily: displayFont,
           fontSize: 20,
           fontWeight: FontWeight.w700,
-          color: AppColors.ink,
+          color: Colors.white,
         ),
-        iconTheme: const IconThemeData(color: AppColors.ink),
-        actionsIconTheme: const IconThemeData(color: AppColors.ink),
+        iconTheme: IconThemeData(color: Colors.white),
+        actionsIconTheme: IconThemeData(color: Colors.white),
       ),
-      cardTheme: CardThemeData(
+      cardTheme: const CardThemeData(
         color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
       ),
-      inputDecorationTheme: InputDecorationTheme(
+      inputDecorationTheme: const InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfaceMuted,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 15,
-        ),
-        hintStyle: const TextStyle(
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        hintStyle: TextStyle(
           fontFamily: bodyFont,
           color: AppColors.inkMuted,
           fontSize: 14,
         ),
         prefixIconColor: AppColors.inkMuted,
         suffixIconColor: AppColors.inkMuted,
-        border: const OutlineInputBorder(
+        border: OutlineInputBorder(
           borderRadius: AppRadius.mdAll,
           borderSide: BorderSide.none,
         ),
-        enabledBorder: const OutlineInputBorder(
+        enabledBorder: OutlineInputBorder(
           borderRadius: AppRadius.mdAll,
           borderSide: BorderSide.none,
         ),
-        focusedBorder: const OutlineInputBorder(
+        focusedBorder: OutlineInputBorder(
           borderRadius: AppRadius.mdAll,
           borderSide: BorderSide(color: AppColors.primaryOrange, width: 1.6),
         ),
-        errorBorder: const OutlineInputBorder(
+        errorBorder: OutlineInputBorder(
           borderRadius: AppRadius.mdAll,
           borderSide: BorderSide(color: AppColors.danger),
         ),
-        focusedErrorBorder: const OutlineInputBorder(
+        focusedErrorBorder: OutlineInputBorder(
           borderRadius: AppRadius.mdAll,
           borderSide: BorderSide(color: AppColors.danger, width: 1.6),
         ),
@@ -223,37 +224,37 @@ class AppTheme {
           highlightColor: AppColors.orangeTint,
         ),
       ),
-      chipTheme: ChipThemeData(
+      chipTheme: const ChipThemeData(
         backgroundColor: AppColors.orangeTint,
         selectedColor: AppColors.primaryOrange,
         side: BorderSide.none,
-        shape: const StadiumBorder(),
-        labelStyle: const TextStyle(
+        shape: StadiumBorder(),
+        labelStyle: TextStyle(
           fontFamily: bodyFont,
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: AppColors.orangeDeep,
         ),
-        secondaryLabelStyle: const TextStyle(
+        secondaryLabelStyle: TextStyle(
           fontFamily: bodyFont,
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: Colors.white,
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       ),
-      snackBarTheme: SnackBarThemeData(
+      snackBarTheme: const SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: AppColors.charcoal,
-        contentTextStyle: const TextStyle(
+        contentTextStyle: TextStyle(
           fontFamily: bodyFont,
           color: Colors.white,
           fontSize: 14,
         ),
-        actionTextColor: AppColors.brandOrange,
+        actionTextColor: AppColors.brandOrangeLight,
         elevation: 8,
-        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+        insetPadding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
       ),
       dialogTheme: const DialogThemeData(
         backgroundColor: AppColors.surface,

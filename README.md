@@ -215,13 +215,13 @@ Completar con **evidencia real** (no inventar datos). Plantillas listas en `docs
 ## Backlog para Etapa 2
 
 ### Backend y autenticación
-- [ ] Integración con Firebase (Autenticación)
-- [ ] Persistencia de sesión
+- [X] Integración con Firebase (Autenticación)
+- [X] Persistencia de sesión
 
 ### Datos y operaciones
-- [ ] Firestore para productos y ventas por usuario
-- [ ] CRUD de productos (administrador)
-- [ ] Historial de ventas / tickets (órdenes)
+- [X] Firestore para productos y ventas por usuario
+- [X] CRUD de productos (administrador)
+- [X] Historial de ventas / tickets (órdenes)
 
 ### Experiencia de usuario
 - [ ] Validaciones de formularios

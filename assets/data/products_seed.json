@@ -1,0 +1,74 @@
+[
+  {
+    "id": "1",
+    "nombre": "Martillo",
+    "precio": 85.0,
+    "categoria": "Herramientas",
+    "descripcion": "Martillo de acero con mango ergonómico.",
+    "rutaImagen": "assets/images/products/martillo.png",
+    "stock": 25
+  },
+  {
+    "id": "2",
+    "nombre": "Pintura 1L",
+    "precio": 85.0,
+    "categoria": "Pinturas",
+    "descripcion": "Pintura vinílica lavable de 1 litro para interior y exterior.",
+    "rutaImagen": "assets/images/products/pintura.png",
+    "stock": 18
+  },
+  {
+    "id": "3",
+    "nombre": "Tornillos (100 pzas)",
+    "precio": 45.0,
+    "categoria": "Fijación",
+    "descripcion": "Paquete de tornillos para madera.",
+    "rutaImagen": "assets/images/products/tornillos.png",
+    "stock": 50
+  },
+  {
+    "id": "4",
+    "nombre": "Desarmador plano",
+    "precio": 35.0,
+    "categoria": "Herramientas",
+    "descripcion": "Desarmador plano de 6 pulgadas.",
+    "rutaImagen": "assets/images/products/desarmador.png",
+    "stock": 30
+  },
+  {
+    "id": "5",
+    "nombre": "Cinta métrica",
+    "precio": 60.0,
+    "categoria": "Medición",
+    "descripcion": "Cinta métrica de 5 metros.",
+    "rutaImagen": "assets/images/products/cinta_metrica.png",
+    "stock": 20
+  },
+  {
+    "id": "6",
+    "nombre": "Guantes de trabajo",
+    "precio": 30.0,
+    "categoria": "Protección",
+    "descripcion": "Guantes resistentes para trabajo pesado.",
+    "rutaImagen": "assets/images/products/guantes.jpg",
+    "stock": 40
+  },
+  {
+    "id": "7",
+    "nombre": "Llave inglesa",
+    "precio": 120.0,
+    "categoria": "Herramientas",
+    "descripcion": "Llave ajustable de 10 pulgadas.",
+    "rutaImagen": "assets/images/products/llave_inglesa.png",
+    "stock": 15
+  },
+  {
+    "id": "8",
+    "nombre": "Casco de seguridad",
+    "precio": 140.0,
+    "categoria": "Construcción",
+    "descripcion": "Casco protector industrial de alta resistencia.",
+    "rutaImagen": "assets/images/products/casco.png",
+    "stock": 12
+  }
+]

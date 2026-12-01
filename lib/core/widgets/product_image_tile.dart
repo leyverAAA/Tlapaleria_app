@@ -1,70 +1,77 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '/core/theme/app_theme.dart';
 import '/core/utils/category_visual.dart';
 
-/// Tile ilustrado que representa un producto a partir de su categoría.
-///
-/// Deja el espacio listo para recibir fotografía real más adelante sin
-/// cambiar la estructura de las tarjetas.
+/// Renderiza la imagen real de un producto (asset local o URL de Firebase Storage)
+/// siguiendo la lógica de `PlantImage` en Vivero+, con respaldo visual limpio.
 class ProductImageTile extends StatelessWidget {
+  final String imagePath;
   final String category;
   final double iconSize;
   final BorderRadius borderRadius;
-  final bool showMark;
+  final BoxFit fit;
 
   const ProductImageTile({
     super.key,
+    this.imagePath = '',
     required this.category,
     this.iconSize = 48,
     this.borderRadius = AppRadius.lgAll,
-    this.showMark = true,
+    this.fit = BoxFit.contain,
   });
+
+  bool get _isUrl =>
+      imagePath.startsWith('http://') || imagePath.startsWith('https://');
+
+  Widget _placeholder(CategoryVisual visual) {
+    return ColoredBox(
+      color: AppColors.surface,
+      child: Center(
+        child: Icon(
+          visual.icon,
+          size: iconSize,
+          color: AppColors.primaryOrange,
+        ),
+      ),
+    );
+  }
+
+  Widget _loading() {
+    return const ColoredBox(
+      color: AppColors.surface,
+      child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final visual = CategoryVisual.of(category);
+    final path = imagePath.trim();
 
     return ClipRRect(
       borderRadius: borderRadius,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: visual.gradient,
-          ),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (showMark)
-              Positioned(
-                right: -iconSize * 0.35,
-                bottom: -iconSize * 0.35,
-                child: Icon(
-                  visual.icon,
-                  size: iconSize * 2.1,
-                  color: visual.accent.withValues(alpha: 0.08),
-                ),
+      child: ColoredBox(
+        color: AppColors.surface,
+        child: path.isEmpty
+            ? _placeholder(visual)
+            : _isUrl
+            ? Image.network(
+                path,
+                fit: fit,
+                excludeFromSemantics: true,
+                loadingBuilder: (context, child, progress) =>
+                    progress == null ? child : _loading(),
+                errorBuilder: (context, error, stackTrace) =>
+                    _placeholder(visual),
+              )
+            : Image.asset(
+                path,
+                fit: fit,
+                excludeFromSemantics: true,
+                errorBuilder: (context, error, stackTrace) =>
+                    _placeholder(visual),
               ),
-            Positioned(
-              left: 10,
-              top: 10,
-              child: Container(
-                width: 26,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: visual.accent.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-            ),
-            Center(
-              child: Icon(visual.icon, size: iconSize, color: visual.accent),
-            ),
-          ],
-        ),
       ),
     );
   }

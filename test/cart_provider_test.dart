@@ -51,4 +51,25 @@ void main() {
       expect(cart.total, 0.0);
     });
   });
+
+  group('Product model', () {
+    test('toMap y fromMap conservan campos y esLocal', () {
+      final mapped = Product.fromMap('99', {
+        'nombre': 'Brocha 2"',
+        'precio': 42,
+        'categoria': 'Pinturas',
+        'descripcion': 'Brocha de cerda natural.',
+        'rutaImagen': 'https://example.com/brocha.jpg',
+      }, esLocal: true);
+
+      expect(mapped.id, '99');
+      expect(mapped.name, 'Brocha 2"');
+      expect(mapped.price, 42.0);
+      expect(mapped.category, 'Pinturas');
+      expect(mapped.image, 'https://example.com/brocha.jpg');
+      expect(mapped.esLocal, isTrue);
+      expect(mapped.precioTexto, '\$42.00');
+      expect(mapped.toMap()['nombre'], 'Brocha 2"');
+    });
+  });
 }
