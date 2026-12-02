@@ -74,6 +74,57 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     Navigator.of(context).pop();
   }
 
+  Future<void> _deleteProduct(Product product) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('¿Eliminar producto?'),
+        content: Text(
+          'Se quitará "${product.name}" del catálogo. Esta acción no se puede '
+          'deshacer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Sí, eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final provider = context.read<ProductProvider>();
+
+    try {
+      await provider.deleteProduct(product);
+      if (!mounted) return;
+      navigator.pop();
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('${product.name} eliminado del catálogo.')),
+        );
+    } catch (_) {
+      if (!mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No se pudo eliminar el producto. Revisa tu conexión o permisos.',
+            ),
+          ),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final product =
@@ -89,7 +140,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       appBar: AppBar(
         title: const Text('Detalle de producto'),
         actions: [
-          if (isAdmin)
+          if (isAdmin) ...[
             IconButton(
               tooltip: 'Editar producto',
               onPressed: () => Navigator.pushNamed(
@@ -99,6 +150,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ),
               icon: const Icon(Icons.edit_outlined),
             ),
+            IconButton(
+              tooltip: 'Eliminar producto',
+              onPressed: () => _deleteProduct(product),
+              icon: const Icon(Icons.delete_outline_rounded),
+            ),
+          ],
           const CartActionButton(
             icon: Icons.shopping_cart,
             color: Colors.white,
@@ -418,9 +475,8 @@ class _PurchaseBar extends StatelessWidget {
               children: [
                 Text(
                   'Total',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.inkMuted,
-                  ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: AppColors.inkMuted),
                 ),
                 const Spacer(),
                 Text(

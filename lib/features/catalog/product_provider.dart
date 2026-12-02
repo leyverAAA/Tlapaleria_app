@@ -73,6 +73,12 @@ class ProductProvider extends ChangeNotifier {
     return updated;
   }
 
+  Future<void> deleteProduct(Product product) async {
+    await _repository.eliminarProducto(product);
+    _products = _products.where((p) => p.id != product.id).toList();
+    notifyListeners();
+  }
+
   Future<void> updateStock(Product product, int newStock) async {
     final safeStock = newStock < 0 ? 0 : newStock;
     await _repository.actualizarStock(

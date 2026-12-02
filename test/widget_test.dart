@@ -3,10 +3,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:tlapaleria_app/core/routes/app_routes.dart';
 import 'package:tlapaleria_app/main.dart';
+import 'package:tlapaleria_app/models/app_user.dart';
 
 void main() {
   testWidgets('La app muestra el Splash y navega al Home', (tester) async {
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(
+      const MyApp(
+        initialUser: AppUser(
+          uid: 'test-user',
+          email: 'demo@tlapaleria.test',
+          name: 'Demo',
+          role: UserRole.employee,
+        ),
+      ),
+    );
 
     expect(find.text('Tlapalería App'), findsOneWidget);
 

@@ -42,7 +42,7 @@ void main() {
       expect(find.text('Venta actual'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.text('Cobrar (simulado)'));
+      await tester.tap(find.text('Cobrar venta'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 

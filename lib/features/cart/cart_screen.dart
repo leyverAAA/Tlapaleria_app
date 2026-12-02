@@ -83,16 +83,18 @@ class CartScreen extends StatelessWidget {
       total: total,
       seller: seller,
     );
+    final guardadaEnNube = salesProvider.lastSalePersisted;
     await productProvider.applySaleStockChanges(soldItems);
     cart.clear();
 
     if (!context.mounted) return;
     navigation.goToHome();
+    final mensaje = guardadaEnNube
+        ? 'Venta registrada: ${formatoPrecio(total)}'
+        : 'Venta registrada solo en este dispositivo (no se pudo guardar en la nube): ${formatoPrecio(total)}';
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text('Venta registrada: ${formatoPrecio(total)}')),
-      );
+      ..showSnackBar(SnackBar(content: Text(mensaje)));
   }
 
   @override

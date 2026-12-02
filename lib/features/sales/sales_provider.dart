@@ -30,6 +30,7 @@ class SalesProvider extends ChangeNotifier {
 
   List<Sale> _sales = [];
   bool _isLoading = false;
+  bool _lastSalePersisted = true;
   String? _error;
 
   SalesProvider({SaleRepository? repository, List<Sale>? initialSales})
@@ -38,6 +39,7 @@ class SalesProvider extends ChangeNotifier {
 
   List<Sale> get sales => List.unmodifiable(_sales);
   bool get isLoading => _isLoading;
+  bool get lastSalePersisted => _lastSalePersisted;
   String? get error => _error;
 
   /// Agrupa las ventas por día (`YYYY-MM-DD`) ordenadas del más reciente al más antiguo.
@@ -122,9 +124,11 @@ class SalesProvider extends ChangeNotifier {
     );
 
     Sale saved;
+    _lastSalePersisted = true;
     try {
       saved = await _repository.registrarVenta(draft);
     } catch (e) {
+      _lastSalePersisted = false;
       debugPrint('Guardando venta localmente tras error de red: $e');
       saved = Sale(
         id: 'local-${DateTime.now().millisecondsSinceEpoch}',

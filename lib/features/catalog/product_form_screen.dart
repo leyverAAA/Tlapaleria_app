@@ -1,9 +1,11 @@
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '/core/theme/app_theme.dart';
 import '/core/widgets/custom_button.dart';
 import '/core/widgets/product_image_tile.dart';
+import '/data/repositories/storage_repository.dart';
 import '/features/catalog/product_provider.dart';
 import '/models/product.dart';
 
@@ -43,6 +45,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   ];
 
   final _formKey = GlobalKey<FormState>();
+  final _picker = ImagePicker();
   late final TextEditingController _nameController;
   late final TextEditingController _priceController;
   late final TextEditingController _stockController;
@@ -51,6 +54,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   late String _selectedCategory;
   String _previewPath = '';
   bool _saving = false;
+  bool _uploading = false;
   String? _error;
 
   bool get _isEditing => widget.product != null;
@@ -74,7 +78,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       text: existing?.description ?? '',
     );
     _imageController = TextEditingController(text: existing?.image ?? '');
-    _selectedCategory = existing != null && _categories.contains(existing.category)
+    _selectedCategory =
+        existing != null && _categories.contains(existing.category)
         ? existing.category
         : _categories.first;
     _previewPath = _imageController.text.trim();
@@ -129,10 +134,41 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'No se pudo guardar el producto. Revisa tu conexión o permisos.';
+        _error =
+            'No se pudo guardar el producto. Revisa tu conexión o permisos.';
       });
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _pickAndUploadImage() async {
+    setState(() {
+      _uploading = true;
+      _error = null;
+    });
+
+    try {
+      final picked = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+
+      final url = await StorageRepository().subirImagenProducto(picked);
+      if (!mounted) return;
+      setState(() {
+        _imageController.text = url;
+        _previewPath = url;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'No se pudo subir la imagen. Verifica Firebase Storage y tus permisos.';
+      });
+    } finally {
+      if (mounted) setState(() => _uploading = false);
     }
   }
 
@@ -250,10 +286,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     ),
                     items: _categories
                         .map(
-                          (cat) => DropdownMenuItem(
-                            value: cat,
-                            child: Text(cat),
-                          ),
+                          (cat) =>
+                              DropdownMenuItem(value: cat, child: Text(cat)),
                         )
                         .toList(),
                     onChanged: (value) {
@@ -282,6 +316,25 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                       labelText: 'Imagen (URL o ruta de asset)',
                       hintText: 'https://... o assets/images/products/...',
                       prefixIcon: Icon(Icons.image_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _uploading ? null : _pickAndUploadImage,
+                      icon: _uploading
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.cloud_upload_outlined, size: 18),
+                      label: Text(
+                        _uploading
+                            ? 'Subiendo imagen...'
+                            : 'Subir imagen a Firebase Storage',
+                      ),
                     ),
                   ),
                   const SizedBox(height: 10),

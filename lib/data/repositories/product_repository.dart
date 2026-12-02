@@ -38,7 +38,18 @@ class ProductRepository {
       try {
         final snapshot = await ref.orderBy('nombre').get();
         for (final doc in snapshot.docs) {
-          final remoto = Product.fromMap(doc.id, doc.data(), esLocal: false);
+          final data = doc.data();
+          final nombre = (data['nombre'] as String?) ?? '';
+          final clave = _clave(nombre);
+
+          // Los productos semilla se eliminan con un documento "tombstone"
+          // para que no vuelvan a aparecer al recargar el catálogo local.
+          if (data['eliminado'] == true) {
+            porClave.remove(clave);
+            continue;
+          }
+
+          final remoto = Product.fromMap(doc.id, data, esLocal: false);
           porClave[_clave(remoto.name)] = remoto;
         }
       } catch (e) {
@@ -107,7 +118,9 @@ class ProductRepository {
 
     final batch = FirebaseFirestore.instance.batch();
     for (final entry in cantidadesVendidas.entries) {
-      final producto = catalogoActual.where((p) => p.id == entry.key).firstOrNull;
+      final producto = catalogoActual
+          .where((p) => p.id == entry.key)
+          .firstOrNull;
       if (producto == null) continue;
       final nuevoStock = (producto.stock - entry.value).clamp(0, 999999);
       final docRef = ref.doc(producto.id);
@@ -124,11 +137,32 @@ class ProductRepository {
     await batch.commit();
   }
 
-  /// Elimina un producto remoto de Firestore.
-  Future<void> eliminarProducto(String id) async {
+  /// Elimina un producto del catálogo.
+  ///
+  /// Los productos remotos se borran directamente. Si el producto viene de la
+  /// semilla local (o conserva el nombre de un producto semilla), se marca un
+  /// documento `eliminado: true` en Firestore para que la fusión no lo vuelva a
+  /// mostrar al recargar `assets/data/products_seed.json`.
+  Future<void> eliminarProducto(Product producto) async {
     final ref = _productosRef;
     if (ref == null) return;
-    await ref.doc(id).delete();
+
+    final semilla = await obtenerProductosLocales();
+    final coincideSemilla = semilla.any(
+      (local) => _clave(local.name) == _clave(producto.name),
+    );
+
+    final docRef = ref.doc(producto.id);
+    if (producto.esLocal || coincideSemilla) {
+      await docRef.set({
+        'nombre': producto.name,
+        'eliminado': true,
+        'actualizadoEn': DateTime.now().toUtc().toIso8601String(),
+      }, SetOptions(merge: true));
+      return;
+    }
+
+    await docRef.delete();
   }
 
   /// Carga los productos base desde `assets/data/products_seed.json`.

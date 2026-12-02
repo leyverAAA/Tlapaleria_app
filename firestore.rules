@@ -46,7 +46,7 @@ service cloud.firestore {
     match /sales/{saleId} {
       allow read: if signedIn();
       allow create: if signedIn() &&
-          request.resource.data.sellerId == request.auth.uid;
+          request.resource.data.vendedorId == request.auth.uid;
       allow update, delete: if isAdmin();
     }
   }

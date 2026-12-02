@@ -1,6 +1,6 @@
 <div align="center">
 
-# Tlapalería App - Proyecto Final Flutter (Etapa 1)
+# Tlapalería App - Proyecto Final Flutter
 
 [![CI](https://github.com/leyverAAA/Tlapaleria_app/actions/workflows/flutter_ci.yml/badge.svg)](https://github.com/leyverAAA/Tlapaleria_app/actions/workflows/flutter_ci.yml)
 
@@ -15,12 +15,14 @@
 </p>
 
 ## Descripción
-Aplicación móvil tipo **POS (Punto de Venta)** para una tlapalería/ferretería. Ayuda al vendedor a **armar y cobrar una venta de mostrador** de forma sencilla: consultar productos, buscar/filtrar, ver detalle, agregar artículos a la venta en curso, ajustar cantidades, calcular el total y registrar un **cobro simulado** (sin persistencia en Etapa 1). Desarrollada con Flutter usando una lógica simple (estilo base Viveroa) y arquitectura lista para conectar a Firebase en Etapa 2.
+Aplicación móvil tipo **POS (Punto de Venta)** para una tlapalería/ferretería. Ayuda al vendedor a **armar y cobrar una venta de mostrador** de forma sencilla: consultar productos, buscar/filtrar, ver detalle, agregar artículos a la venta en curso, ajustar cantidades, calcular el total y **registrar la venta**. Incluye autenticación con roles (empleado/administrador), catálogo e inventario en Cloud Firestore, historial diario de ventas, carga de imágenes a Firebase Storage y arquitectura feature-first con Provider y Repository.
 
 ## Documentación
 - [Definición del proyecto](docs/DEFINICION_PROYECTO.md) — problema, usuarios, alcance MVP, objetivos y requisitos priorizados.
 - [Bocetos / Wireframes](docs/BOCETOS.md) — flujo de navegación, reglas y descripción de pantallas.
 - [Checklist de entregables Etapa 1](docs/ENTREGABLES_ETAPA1.md) — estado de entrega, capturas y Ruta A.
+- [Configuración de Firebase](docs/FIREBASE_SETUP.md) — Auth, Firestore, Storage, reglas y administradores.
+- [Datos para la documentación final](docs/DATOS_DOCUMENTACION_FINAL.md) — insumo con estado real, evidencias y pendientes.
 - [Bitácora de IA](AI_LOG.md) — registro de usos permitidos de inteligencia artificial.
 
 
@@ -101,11 +103,11 @@ Aplicación móvil tipo **POS (Punto de Venta)** para una tlapalería/ferreterí
 
 **Estado: 10 de 10 completados.**
 
-> **Fuera de alcance Etapa 1:** historial persistente, inventario/stock, autenticación y cobro real. El cobro es simulado y no guarda la venta. Ver [Definición del proyecto](docs/DEFINICION_PROYECTO.md).
+> **Nota:** esta sección conserva el checklist histórico de la Etapa 1. La versión actual (Etapa 2) ya integra Firebase, autenticación, inventario e historial; ver [Estado del proyecto](#estado-del-proyecto-etapa-2).
 
 ### 1. Flujo y navegación
 - [x] Flujo de entrada (SplashScreen)
-- [x] Navegación entre 5 pantallas (Splash, Home/Tablero POS, Catálogo, Detalle, Venta/Carrito) + pestaña Perfil (Acerca de)
+- [x] Navegación entre 5 pantallas (Splash, Home/Tablero POS, Catálogo, Detalle, Venta/Carrito) + pestaña Perfil y cuenta
 - [x] Confirmación de cobro y retorno a Home con la venta limpia
 - [x] Carrito accesible desde Home, Catálogo y Detalle
 
@@ -127,6 +129,25 @@ Aplicación móvil tipo **POS (Punto de Venta)** para una tlapalería/ferreterí
 - [x] Arquitectura organizada (core/, features/, models/, data/)
 
 
+## Estado del proyecto (Etapa 2)
+
+| Entregable | Estado |
+|---|---|
+| Aplicación funcional | ✅ Flujo completo con navegación y datos reales |
+| Autenticación | ✅ Firebase Auth (correo/contraseña), registro de empleados y cierre de sesión |
+| Persistencia | ✅ Cloud Firestore (`users`, `admins`, `products`, `sales`) |
+| CRUD de entidad principal | ✅ Productos: crear, consultar, editar y **eliminar** (admin) |
+| Multimedia | ✅ Selección de imagen y carga a Firebase Storage (admin) |
+| Interfaz y UX | ✅ Tema global, componentes reutilizables, estados vacíos y responsive |
+| Validaciones y errores | ✅ Formularios, loaders, snackbars y mensajes de Firebase |
+| Funcionalidad complementaria | ✅ Historial diario con tickets e inventario con roles |
+| APK | ✅ `build/app/outputs/flutter-apk/app-release.apk` (firma debug, ver nota) |
+| Pruebas | ✅ `flutter analyze` sin issues · `flutter test` 14 pruebas aprobadas |
+
+> **Pendiente:** notificaciones, firma de release con keystore propio y completar la evidencia
+> documental del cliente real (`docs/evidencia_ruta_a/`). La instalación del APK debe verificarse en un
+> dispositivo Android antes de la entrega.
+
 ## Arquitectura
 ```
 lib/
@@ -143,7 +164,7 @@ lib/
 │   ├── catalog/    # Búsqueda, filtros y cuadrícula de productos
 │   ├── product_detail/
 │   ├── cart/       # Venta actual
-│   └── profile/    # Acerca de la app
+│   └── profile/    # Perfil y cuenta
 ├── models/         # Modelos de datos
 └── main.dart       # Configuración de Provider, tema y rutas
 ```
@@ -156,7 +177,7 @@ Splash → AppShell (Inicio · Catálogo · Venta · Perfil) → Detalle → con
 
 - **Inicio:** tablero con acciones rápidas, venta vacía o venta en curso.
 - **Catálogo:** búsqueda, filtros circulares por categoría y cuadrícula de productos.
-- **Venta actual:** items, cantidades, total y cobro simulado; accesible también desde el icono con contador de Inicio, Catálogo y Detalle.
+- **Venta actual:** items, cantidades, total y registro de la venta en Firestore; accesible también desde el icono con contador de Inicio, Catálogo y Detalle.
 - **Detalle:** se abre como ruta independiente y conserva el estado del catálogo al volver.
 - **Cobro:** pide confirmación; solo entonces limpia la venta y vuelve a Inicio.
 - **Acciones destructivas:** “Nueva venta” con productos y “Vaciar venta” piden confirmación.
@@ -164,9 +185,10 @@ Splash → AppShell (Inicio · Catálogo · Venta · Perfil) → Detalle → con
 
 
 ## Tecnologías
-- Flutter 3.x
-- Dart
+- Flutter 3.x / Dart
 - provider: ^6.1.5+1
+- firebase_core: ^5.2.0 · firebase_auth: ^7.1.0 · cloud_firestore: ^7.2.0
+- firebase_storage: ^14.1.0 · image_picker: ^1.2.4
 - Fuentes Outfit + Inter empaquetadas en `assets/fonts`
 
 ## Inicio rápido
@@ -174,7 +196,15 @@ Splash → AppShell (Inicio · Catálogo · Venta · Perfil) → Detalle → con
 ```bash
 flutter pub get
 flutter run
+
+# Reglas e índices (requiere firebase login)
+firebase deploy --only firestore:rules,firestore:indexes,storage --project=tlapaleria-app-pos
+
+# APK de entrega
+flutter build apk --release
 ```
+
+> La configuración de Firebase se detalla en [`docs/FIREBASE_SETUP.md`](docs/FIREBASE_SETUP.md).
 
 ## Capturas
 Las capturas de referencia están en [`docs/capturas/`](docs/capturas/). Para la entrega, usa la guía [`docs/capturas/README.md`](docs/capturas/README.md) y renombra/reemplaza los archivos con capturas reales de la app funcionando.
@@ -206,29 +236,36 @@ Completar con **evidencia real** (no inventar datos). Plantillas listas en `docs
 - **Sistema visual de marca**: paleta carbón + naranja, tipografías Outfit/Inter, encabezado con diagonales y componentes reutilizables (`BrandHeader`, `ProductCard`, `CategoryCircle`, `EmptyState`, `QuantityStepper`). El naranja vibrante queda como acento y `#C2410C` para texto AA.
 - **Compra rápida**: el botón circular de cada tarjeta agrega directo a la venta con aviso y acceso al carrito; tocar la tarjeta abre el detalle.
 - **Imágenes por categoría**: `ProductImageTile` ilustra cada producto según su categoría y queda listo para recibir fotografía real.
-- **Repository pattern**: `ProductRepository` lee de datos locales; en Etapa 2 se reemplaza por fuente remota (Firebase) sin modificar UI.
+- **Repository pattern**: `ProductRepository` fusiona la semilla local (`assets/data/products_seed.json`) con Cloud Firestore, priorizando los datos remotos. `AuthRepository`, `SaleRepository` y `StorageRepository` aíslan Firebase de la UI.
+- **Eliminación de productos semilla**: como viven en un asset, se marca un documento `eliminado: true` en Firestore para que la fusión no los vuelva a mostrar.
+- **Imágenes**: el administrador puede subir una foto a Firebase Storage (`products/`) o usar una URL/asset existente; la URL de descarga se guarda en `rutaImagen`.
 - **Feature-first**: Organización por funcionalidad para escalabilidad.
 - **Componentes reutilizables**: `BrandHeader`, `ProductCard`, `CategoryCircle`, `SectionHeader`, `EmptyState`, `QuantityStepper`, `CustomButton` y `CartActionButton`.
 - **Accesibilidad de color**: `#C2410C` como naranja principal para textos y superficies con texto (contraste AA con blanco); `#FF8A00` queda como acento decorativo.
-- **Enfoque POS**: ayuda al vendedor a armar y cobrar ventas rápidas (consulta → agregar → total → cobro simulado). En Etapa 1 no se persiste el historial.
+- **Enfoque POS**: ayuda al vendedor a armar y cobrar ventas rápidas (consulta → agregar → total → cobro). La venta se persiste en Firestore y el historial se agrupa por día.
 
 ## Backlog para Etapa 2
 
 ### Backend y autenticación
 - [X] Integración con Firebase (Autenticación)
 - [X] Persistencia de sesión
+- [X] Roles de empleado y administrador
 
 ### Datos y operaciones
-- [X] Firestore para productos y ventas por usuario
-- [X] CRUD de productos (administrador)
-- [X] Historial de ventas / tickets (órdenes)
+- [X] Firestore para productos y ventas
+- [X] CRUD de productos, incluida la eliminación (administrador)
+- [X] Historial de ventas / tickets agrupado por día
+- [X] Descuento de inventario al cobrar
+- [X] Carga de imágenes de producto a Firebase Storage
 
 ### Experiencia de usuario
-- [ ] Validaciones de formularios
+- [X] Validaciones de formularios
 - [ ] Notificaciones
 
 ### Entrega y despliegue
-- [ ] Despliegue/compilación de APK firmado
+- [X] APK release generado (`build/app/outputs/flutter-apk/app-release.apk`)
+- [ ] Firma release con keystore propio
+- [ ] Verificación de instalación en dispositivo Android
 
 ## Fuentes externas
 Sin código copiado sin citar. Componentes y estructura propios basados en lo visto en clase (Vivero+).

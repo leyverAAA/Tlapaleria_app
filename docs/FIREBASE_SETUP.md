@@ -6,8 +6,15 @@ Proyecto conectado: `tlapaleria-app-pos`
 
 - Cloud Firestore (base `(default)`, región multi-región `nam5`)
 - Cloud Firestore Security Rules: `firestore.rules`
+- Cloud Storage para imágenes de productos: `storage.rules`
 - Aplicaciones Firebase registradas: Android, iOS, Web y Windows
 - Configuración Flutter: `lib/firebase_options.dart`
+
+## Habilitar Cloud Storage
+
+1. En Firebase Console abre **Storage** y crea el bucket predeterminado
+   (`tlapaleria-app-pos.firebasestorage.app`) si aún no existe.
+2. Despliega las reglas incluidas en `storage.rules`:
 
 ## Habilitar autenticación por correo y contraseña
 
@@ -34,13 +41,17 @@ la creación/edición de productos y los ajustes manuales de inventario.
 
 ## Permisos de datos
 
-- Cualquier cuenta autenticada consulta productos y ventas.
+- Cualquier cuenta autenticada consulta productos, ventas e imágenes.
 - Empleados registran ventas propias y solo pueden disminuir `stock` al cobrar.
-- Administradores crean, editan y eliminan productos, y ajustan inventario.
+- Administradores crean, editan y eliminan productos, ajustan inventario y suben
+  imágenes a `products/` en Cloud Storage.
 - Un usuario no puede elevar su rol ni crear documentos en `admins` desde la app.
 
 Despliegue de reglas e índices:
 
 ```bash
-firebase deploy --only firestore:rules,firestore:indexes --project=tlapaleria-app-pos
+firebase deploy --only firestore:rules,firestore:indexes,storage --project=tlapaleria-app-pos
 ```
+
+> La eliminación de productos semilla usa un documento con `eliminado: true`
+> en `products`, por lo que requiere permisos de administrador.
