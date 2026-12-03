@@ -49,3 +49,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Capturas temporales de la utilidad de documentación
+/tool/goldens/
+
+# Archivos temporales de Word
+~$*

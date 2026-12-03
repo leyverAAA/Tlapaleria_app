@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -254,9 +254,8 @@ class _StartSaleCard extends StatelessWidget {
                   children: [
                     Text(
                       'No hay venta en curso',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -309,9 +308,8 @@ class _CurrentSaleCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Venta en curso',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
               Text(
@@ -323,10 +321,8 @@ class _CurrentSaleCard extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             'TOTAL ACTUAL',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              letterSpacing: 1.1,
-              color: AppColors.inkMuted,
-            ),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(letterSpacing: 1.1, color: AppColors.inkMuted),
           ),
           const SizedBox(height: 2),
           Text(
@@ -642,9 +638,8 @@ class _DaySummaryCard extends StatelessWidget {
                   children: [
                     Text(
                       formatoDiaEtiqueta(summary.date),
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 2),
                     Text(

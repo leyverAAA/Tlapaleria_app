@@ -11,7 +11,6 @@ En una tlapalería de mostrador, el vendedor arma la venta mientras atiende al c
 
 La app debe permitir encontrar productos rápido, agregarlos a una venta en curso, ajustar cantidades y cobrar con un total calculado automáticamente.
 
-> **Alcance importante:** en Etapa 1 el cobro es **simulado** y la venta **no se persiste**. El historial de ventas, el inventario y la sincronización con Firebase se abordan en Etapa 2.
 
 ## Usuarios
 

@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -16,9 +16,8 @@ class ProfileScreen extends StatelessWidget {
   Future<void> _signOut(BuildContext context) async {
     await context.read<AuthProvider>().signOut();
     if (!context.mounted) return;
-    Navigator.of(
-      context,
-    ).pushNamedAndRemoveUntil(AppRoutes.auth, (route) => false);
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(AppRoutes.auth, (route) => false);
   }
 
   @override
@@ -26,7 +25,10 @@ class ProfileScreen extends StatelessWidget {
     final products = context.watch<ProductProvider>().products;
     final auth = context.watch<AuthProvider>();
     final user = auth.currentUser;
-    final categories = products.map((product) => product.category).toSet().length;
+    final categories = products
+        .map((product) => product.category)
+        .toSet()
+        .length;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppTheme.lightStatusIcons,
@@ -35,7 +37,10 @@ class ProfileScreen extends StatelessWidget {
         body: ListView(
           padding: EdgeInsets.zero,
           children: [
-            const BrandHeader(eyebrow: 'Tlapalería App', title: 'Perfil y cuenta'),
+            const BrandHeader(
+              eyebrow: 'Tlapalería App',
+              title: 'Perfil y cuenta',
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
               child: Column(

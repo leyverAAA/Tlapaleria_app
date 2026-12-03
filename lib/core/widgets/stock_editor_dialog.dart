@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '/core/theme/app_theme.dart';
@@ -61,7 +61,9 @@ class _StockEditorDialogState extends State<_StockEditorDialog> {
   Future<void> _save() async {
     final parsed = int.tryParse(_controller.text.trim());
     if (parsed == null || parsed < 0) {
-      setState(() => _error = 'Ingresa una cantidad entera válida (0 o mayor).');
+      setState(
+        () => _error = 'Ingresa una cantidad entera válida (0 o mayor).',
+      );
       return;
     }
 

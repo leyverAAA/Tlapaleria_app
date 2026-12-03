@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '/core/theme/app_theme.dart';
 import '/core/utils/formato.dart';
@@ -93,10 +93,8 @@ class ProductCard extends StatelessWidget {
                     product.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontSize: 13.5,
-                      height: 1.2,
-                    ),
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontSize: 13.5, height: 1.2),
                   ),
                   const SizedBox(height: 3),
                   Text(

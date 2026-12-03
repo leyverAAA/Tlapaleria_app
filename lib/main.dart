@@ -1,5 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'core/routes/app_routes.dart';
@@ -42,10 +42,12 @@ class MyApp extends StatelessWidget {
           create: (_) => authProvider ?? AuthProvider(initialUser: initialUser),
         ),
         ChangeNotifierProvider<ProductProvider>(
-          create: (_) => productProvider ?? ProductProvider()..loadProducts(),
+          create: (_) => productProvider ?? ProductProvider()
+            ..loadProducts(),
         ),
         ChangeNotifierProvider<SalesProvider>(
-          create: (_) => salesProvider ?? SalesProvider()..loadSales(),
+          create: (_) => salesProvider ?? SalesProvider()
+            ..loadSales(),
         ),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => NavigationController()),

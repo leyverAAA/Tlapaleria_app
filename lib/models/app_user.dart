@@ -76,7 +76,9 @@ class AppUser {
         : UserRoleX.fromString(roleValue as String?);
     final email = (data['email'] ?? data['correo'] ?? '') as String;
     final rawName = (data['nombre'] ?? data['name'] ?? '') as String;
-    final fallbackName = email.contains('@') ? email.split('@').first : 'Usuario';
+    final fallbackName = email.contains('@')
+        ? email.split('@').first
+        : 'Usuario';
 
     DateTime? createdAt;
     final rawDate = data['createdAt'];

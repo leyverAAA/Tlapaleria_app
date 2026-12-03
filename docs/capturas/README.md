@@ -1,45 +1,27 @@
-# Guía de capturas — Tlapalería App (Etapa 1)
+# Capturas de la aplicación
 
-Esta carpeta debe contener las capturas reales de la app funcionando. Las imágenes que ya están aquí son **referencias** y deben reemplazarse o renombrarse para la entrega.
+Las imágenes de esta carpeta muestran pantallas de la aplicación con datos de demostración. Se generaron desde widgets reales en pruebas; no verifican la instalación ni el funcionamiento del APK en un dispositivo.
 
-> No inventar capturas ni evidencia. Toma las imágenes ejecutando la app real.
+Para regenerar las capturas de prueba desde la raíz del proyecto:
 
-## Capturas requeridas
+```bash
+flutter test --update-goldens tool/capture_screens_test.dart
+```
 
-| Pantalla | Archivo sugerido | Qué debe mostrar |
+## Archivos
+
+| Pantalla | Archivo |
 |---|---|---|
-| Splash | `splash.png` | Logo, nombre de la app e indicador de carga |
-| Home / POS | `home.png` | Tablero con venta vacía o venta en curso |
-| Catálogo | `catalogo.png` | Búsqueda y filtro por categoría activos |
-| Detalle | `detalle.png` | Producto, precio y botón “Agregar a la venta” |
-| Venta actual | `venta.png` | Productos, cantidades, subtotal y total |
-| Cobro (opcional) | `cobro.png` | Diálogo de confirmación con el total |
+| Splash | `01_splash.png` |
+| Inicio de sesión | `02_login.png` |
+| Inicio / POS | `03_inicio_pos.png` |
+| Catálogo | `04_catalogo.png` |
+| Detalle de producto | `05_detalle.png` |
+| Venta actual | `06_venta_actual.png` |
+| Confirmación de cobro | `07_confirmar_cobro.png` |
+| Formulario de producto | `08_admin_producto.png` |
+| Perfil | `09_perfil.png` |
 
-## Cómo tomarlas
+## Capturas en dispositivo
 
-1. Ejecuta la app:
-   ```bash
-   flutter pub get
-   flutter run
-   ```
-2. Usa un emulador o dispositivo con orientación vertical.
-3. Sigue el flujo completo: Splash → Home → Catálogo → Detalle → Venta → Cobro.
-4. Captura cada pantalla y guárdala en esta carpeta con el nombre sugerido.
-5. Verifica que se lean los textos, precios y botones.
-
-## Recomendaciones
-
-- Usa la misma resolución y dispositivo para todas las capturas.
-- Evita notificaciones, barras de depuración o datos personales.
-- Si cambias el diseño, vuelve a tomar las capturas para que coincidan con el código.
-- Adjunta también un video corto del flujo si el profesor lo permite.
-
-## Checklist
-
-- [ ] `splash.png`
-- [ ] `home.png`
-- [ ] `catalogo.png`
-- [ ] `detalle.png`
-- [ ] `venta.png`
-- [ ] `cobro.png` (opcional)
-- [ ] Las capturas coinciden con la versión actual de la app.
+Antes de entregar, instala el APK en un dispositivo Android y toma capturas del flujo principal, incluida la búsqueda, el cobro, el historial y la administración. Guarda las imágenes aquí con nombres claros. Evita mostrar notificaciones o datos personales y vuelve a tomar las capturas si cambia la interfaz.

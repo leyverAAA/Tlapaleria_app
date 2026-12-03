@@ -1,9 +1,9 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '/core/theme/app_theme.dart';
 import '/core/utils/category_visual.dart';
 
-/// Renderiza la imagen real de un producto (asset local o URL de Firebase Storage)
+/// Renderiza la imagen real de un producto (asset local o URL externa)
 /// siguiendo la lógica de `PlantImage` en Vivero+, con respaldo visual limpio.
 class ProductImageTile extends StatelessWidget {
   final String imagePath;

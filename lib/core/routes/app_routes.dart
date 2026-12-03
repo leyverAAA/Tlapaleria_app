@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '/features/auth/auth_screen.dart';
 import '/features/catalog/product_form_screen.dart';
@@ -89,9 +89,9 @@ class AppRoutes {
                 Text(message, textAlign: TextAlign.center),
                 const SizedBox(height: 20),
                 FilledButton.icon(
-                  onPressed: () => Navigator.of(
-                    context,
-                  ).pushNamedAndRemoveUntil(home, (route) => false),
+                  onPressed: () =>
+                      Navigator.of(context)
+                          .pushNamedAndRemoveUntil(home, (route) => false),
                   icon: const Icon(Icons.home_outlined),
                   label: const Text('Volver al inicio'),
                 ),
