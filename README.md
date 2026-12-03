@@ -17,7 +17,7 @@ Aplicación móvil de punto de venta para una tlapalería o ferretería. Permite
 
 ## Tecnologías
 
-Flutter y Dart, Provider, Firebase Authentication y Cloud Firestore. La interfaz usa componentes de Material y las fuentes Outfit e Inter.
+Flutter y Dart, `material_ui` (biblioteca oficial de Material para Flutter), Provider, Firebase Authentication y Cloud Firestore. La interfaz usa las fuentes Outfit e Inter.
 
 ## Requisitos
 

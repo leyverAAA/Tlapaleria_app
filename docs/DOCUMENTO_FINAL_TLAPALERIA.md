@@ -120,7 +120,7 @@ Desarrollar una aplicación móvil en Flutter tipo POS que permita a una tlapale
 - **Trazabilidad:** cada venta guarda fecha, día, vendedor y artículos.
 - **Inventario protegido:** el empleado solo puede disminuir stock; el administrador lo ajusta manualmente.
 - **Operación sin conexión parcial:** el catálogo semilla local permite mostrar productos aunque Firestore no responda; las ventas se conservan localmente si falla el guardado remoto y se informa al usuario.
-- **Entrega alineada con la base:** Flutter Material, Provider, Firebase Auth y Firestore; sin dependencias de UI externas ni buckets.
+- **Entrega alineada con la base:** Material UI oficial, Provider, Firebase Auth y Firestore; sin Firebase Storage ni buckets.
 
 ---
 
@@ -195,13 +195,13 @@ Esta decisión es suficiente para el alcance actual porque:
 
 | Tecnología | Versión / uso |
 |---|---|
-| Flutter | 3.47.2 stable en el equipo (Dart 3.13.2); la CI fija 3.50.0 ⚠️ alinear |
+| Flutter | 3.47.2 en el equipo; CI fija 3.50.0. La migración a `material_ui` mantiene compatibilidad con CI |
 | Dart SDK | `^3.13.2` |
 | Provider | `6.1.5+1` para estado compartido con `ChangeNotifier` |
 | firebase_core | `5.2.0` |
 | firebase_auth | `7.1.0` con correo/contraseña |
 | cloud_firestore | `7.2.0` |
-| Interfaz | Flutter Material (`package:flutter/material.dart`), sin paquetes de UI externos |
+| Interfaz | `material_ui: ^1.12.0`, biblioteca oficial de Material para Flutter |
 | Tipografías | Outfit para títulos e Inter para texto, empaquetadas en `assets/fonts` |
 | Recursos | 8 productos semilla, 8 imágenes de producto y logo/bienvenida en `assets/` |
 | Firebase | Authentication y Cloud Firestore; reglas e índices en `firebase.json` y `firestore.rules` |
@@ -228,7 +228,7 @@ flutter build apk --release
 
 | Aspecto | Vivero+ (base) | Tlapalería App (actual) | Decisión |
 |---|---|---|---|
-| UI | Flutter Material | Flutter Material | ✅ Alineado; se retiró `material_ui` |
+| UI | Flutter Material | `material_ui` | ✅ Misma biblioteca Material; el paquete se separó del SDK en Flutter 3.50 |
 | Estado | Provider + `ChangeNotifier` | Provider + `ChangeNotifier` | ✅ Mismo enfoque |
 | Firebase | Auth + Firestore | Auth + Firestore | ✅ Alineado |
 | Imágenes | Assets locales (`rutaImagen`) | Assets locales o URL externa | ✅ Mismo enfoque; sin Storage ni buckets |
@@ -237,7 +237,7 @@ flutter build apk --release
 | CRUD | Productos tipo planta, solo admin | Productos de tlapalería + stock + ventas | ➕ Ampliación del alcance |
 | Arquitectura | Archivos planos en `lib/` | `core/`, `data/`, `features/`, `models/` | ➕ Refactor organizativo sin dependencia nueva |
 
-La comparación se hizo contra `C:\moviles_9A-2026\viveroa`. Se eliminaron `material_ui`, `firebase_storage`, `image_picker`, `storage_repository.dart` y `storage.rules`; el proyecto conserva únicamente herramientas compatibles con la base y con el alcance del POS.
+La comparación se hizo contra `C:\moviles_9A-2026\viveroa`. Se eliminaron `firebase_storage`, `image_picker`, `storage_repository.dart` y `storage.rules`. `material_ui` es la biblioteca oficial de Material, separada del SDK en Flutter 3.50, y reemplaza el antiguo import `package:flutter/material.dart`.
 
 ---
 
@@ -565,7 +565,7 @@ Las siguientes capturas se generaron automáticamente desde los widgets reales d
 
 ### 7.8 Conclusiones
 
-El proyecto cumple con el propósito de un POS móvil para tlapalería: permite encontrar productos, armar una venta, calcular el total, cobrar, descontar inventario y consultar el historial. La arquitectura es comprensible y coincide con las herramientas del curso y de la base Vivero+: Flutter Material, Provider, Firebase Auth y Firestore. La decisión de no usar Storage ni buckets está justificada por el alcance y por la alineación con la base.
+El proyecto cumple con el propósito de un POS móvil para tlapalería: permite encontrar productos, armar una venta, calcular el total, cobrar, descontar inventario y consultar el historial. La arquitectura es comprensible y coincide con las herramientas del curso y de la base Vivero+: Material UI oficial, Provider, Firebase Auth y Firestore. La decisión de no usar Storage ni buckets está justificada por el alcance y por la alineación con la base.
 
 La aplicación está lista para una demostración técnica. Para cerrar la entrega documental faltan evidencias que dependen de terceros o de un dispositivo: el nombre y la validación del cliente real, las minutas, la instalación del APK y las capturas tomadas en el dispositivo. Esos puntos se declaran aquí como pendientes y no se presentan como terminados.
 

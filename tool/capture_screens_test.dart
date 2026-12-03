@@ -6,7 +6,7 @@
 // reales y datos de demostración; deben reemplazarse por capturas de un
 // dispositivo cuando se valide el APK.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
