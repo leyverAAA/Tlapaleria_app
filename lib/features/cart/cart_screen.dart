@@ -124,6 +124,33 @@ class CartScreen extends StatelessWidget {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  void _addQuantity(
+    BuildContext context,
+    CartProvider cart,
+    Product product,
+    int amount,
+  ) {
+    var agregados = 0;
+    for (var i = 0; i < amount; i++) {
+      if (cart.add(product) != CartAddResult.added) break;
+      agregados++;
+    }
+    if (agregados == amount) return;
+
+    final disponible = product.stock < 0 ? 0 : product.stock;
+    final message = agregados == 0
+        ? disponible <= 0
+              ? 'No hay inventario disponible de ${product.name}.'
+              : 'Ya agregaste todo el inventario disponible de '
+                    '${product.name} ($disponible).'
+        : 'Solo se agregaron $agregados de $amount unidades de '
+              '${product.name} (disponible: $disponible).';
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _checkout(BuildContext context, CartProvider cart) async {
     final productProvider = context.read<ProductProvider>();
     final soldItems = _soldItems(cart, productProvider);
@@ -281,6 +308,8 @@ class CartScreen extends StatelessWidget {
                         subtotal: actual.price * item.quantity,
                         availableStock: disponible,
                         onIncrease: () => _increase(context, cart, actual),
+                        onAddQuantity: (amount) =>
+                            _addQuantity(context, cart, actual, amount),
                         onDecrease: () => cart.decrease(item.product),
                         onRemove: () => cart.remove(item.product),
                       );
@@ -307,6 +336,7 @@ class _CartItemCard extends StatelessWidget {
   final double subtotal;
   final int availableStock;
   final VoidCallback onIncrease;
+  final ValueChanged<int> onAddQuantity;
   final VoidCallback onDecrease;
   final VoidCallback onRemove;
 
@@ -319,6 +349,7 @@ class _CartItemCard extends StatelessWidget {
     required this.subtotal,
     required this.availableStock,
     required this.onIncrease,
+    required this.onAddQuantity,
     required this.onDecrease,
     required this.onRemove,
   });
@@ -428,6 +459,30 @@ class _CartItemCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(width: 4),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'Agregar rápido',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              ActionChip(
+                label: const Text('+5'),
+                onPressed: quantity < availableStock
+                    ? () => onAddQuantity(5)
+                    : null,
+              ),
+              ActionChip(
+                label: const Text('+10'),
+                onPressed: quantity < availableStock
+                    ? () => onAddQuantity(10)
+                    : null,
+              ),
             ],
           ),
         ],
