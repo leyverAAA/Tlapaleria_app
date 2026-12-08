@@ -1,9 +1,12 @@
+import 'package:cloud_firestore/cloud_firestore.dart' show FirebaseException;
 import 'package:flutter/foundation.dart';
 
 import '/data/repositories/sale_repository.dart';
 import '/features/cart/cart_provider.dart';
 import '/models/app_user.dart';
+import '/models/product.dart';
 import '/models/sale.dart';
+import '/models/stock_conflict.dart';
 
 /// Resumen acumulado de ventas para un día específico.
 class DailySalesSummary {
@@ -31,6 +34,8 @@ class SalesProvider extends ChangeNotifier {
   List<Sale> _sales = [];
   bool _isLoading = false;
   bool _lastSalePersisted = true;
+  bool _lastSaleAppliedInventory = false;
+  Map<String, int> _lastSaleStockUpdates = const {};
   String? _error;
 
   SalesProvider({SaleRepository? repository, List<Sale>? initialSales})
@@ -40,6 +45,12 @@ class SalesProvider extends ChangeNotifier {
   List<Sale> get sales => List.unmodifiable(_sales);
   bool get isLoading => _isLoading;
   bool get lastSalePersisted => _lastSalePersisted;
+
+  /// `true` cuando la última venta descontó el stock dentro de su transacción.
+  bool get lastSaleAppliedInventory => _lastSaleAppliedInventory;
+
+  /// Nuevo stock exacto devuelto por la transacción de la última venta.
+  Map<String, int> get lastSaleStockUpdates => _lastSaleStockUpdates;
   String? get error => _error;
 
   /// Agrupa las ventas por día (`YYYY-MM-DD`) ordenadas del más reciente al más antiguo.
@@ -96,10 +107,17 @@ class SalesProvider extends ChangeNotifier {
     }
   }
 
+  /// Registra una venta.
+  ///
+  /// Si se pasa [catalogo], la venta y el descuento de inventario se guardan de
+  /// forma atómica. Se lanza [StockInsuficienteException] si algún producto ya
+  /// no tiene existencias y [InventarioNoInicializadoException] si falta el
+  /// documento de inventario en la nube.
   Future<Sale> recordSale({
     required List<CartItem> items,
     required double total,
     AppUser? seller,
+    List<Product>? catalogo,
   }) async {
     final saleItems = items
         .map(
@@ -123,14 +141,61 @@ class SalesProvider extends ChangeNotifier {
       sellerName: seller?.name ?? 'Mostrador',
     );
 
+    final cantidades = <String, int>{};
+    for (final item in items) {
+      cantidades[item.product.id] =
+          (cantidades[item.product.id] ?? 0) + item.quantity;
+    }
+
     Sale saved;
     _lastSalePersisted = true;
+    _lastSaleAppliedInventory = false;
+    _lastSaleStockUpdates = const {};
     try {
-      saved = await _repository.registrarVenta(draft);
+      if (catalogo != null) {
+        final result = await _repository.registrarVentaConInventario(
+          venta: draft,
+          cantidadesVendidas: cantidades,
+          catalogo: catalogo,
+          puedeCrearProductos: seller?.isAdmin ?? false,
+        );
+        saved = result.sale;
+        _lastSaleStockUpdates = Map<String, int>.from(
+          result.stocksActualizados,
+        );
+        _lastSaleAppliedInventory = true;
+      } else {
+        saved = await _repository.registrarVenta(draft);
+      }
+    } on StockInsuficienteException {
+      rethrow;
+    } on InventarioNoInicializadoException {
+      rethrow;
+    } on FirebaseException catch (e) {
+      // Errores de permisos o sesión no deben convertirse en ventas locales:
+      // ocultarían un problema de configuración del inventario.
+      if (e.code == 'permission-denied' || e.code == 'unauthenticated') {
+        rethrow;
+      }
+      _lastSalePersisted = false;
+      saved = await _fallbackLocal(draft);
     } catch (e) {
       _lastSalePersisted = false;
-      debugPrint('Guardando venta localmente tras error de red: $e');
-      saved = Sale(
+      saved = await _fallbackLocal(draft);
+    }
+
+    _sales = [saved, ..._sales];
+    notifyListeners();
+    return saved;
+  }
+
+  Future<Sale> _fallbackLocal(Sale draft) async {
+    debugPrint('Guardando venta localmente tras error de red');
+    try {
+      return await _repository.registrarVenta(draft);
+    } catch (e) {
+      debugPrint('No se pudo guardar la venta en Firestore: $e');
+      return Sale(
         id: 'local-${DateTime.now().millisecondsSinceEpoch}',
         total: draft.total,
         itemCount: draft.itemCount,
@@ -141,9 +206,5 @@ class SalesProvider extends ChangeNotifier {
         sellerName: draft.sellerName,
       );
     }
-
-    _sales = [saved, ..._sales];
-    notifyListeners();
-    return saved;
   }
 }

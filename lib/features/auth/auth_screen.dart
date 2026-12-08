@@ -59,12 +59,17 @@ class _AuthScreenState extends State<AuthScreen> {
 
     if (!mounted || !ok) return;
 
+    final productProvider = context.read<ProductProvider>();
     await Future.wait([
-      context.read<ProductProvider>().loadProducts(),
+      productProvider.loadProducts(),
       context.read<SalesProvider>().loadSales(),
     ]);
 
     if (!mounted) return;
+    if (auth.isAdmin) {
+      await productProvider.seedRemoteCatalog();
+      if (!mounted) return;
+    }
     Navigator.of(context).pushReplacementNamed(AppRoutes.home);
   }
 

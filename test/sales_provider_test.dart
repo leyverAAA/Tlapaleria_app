@@ -13,6 +13,7 @@ const Product _product = Product(
   category: 'Pruebas',
   description: 'Producto para probar la venta.',
   image: 'assets/images/Logo.png',
+  stock: 5,
 );
 
 class _FailingSaleRepository extends SaleRepository {
@@ -35,5 +36,19 @@ void main() {
     expect(sale.id, startsWith('local-'));
     expect(provider.sales, hasLength(1));
     expect(provider.sales.single.id, sale.id);
+  });
+
+  test('con catálogo devuelve el stock actualizado', () async {
+    final provider = SalesProvider(repository: SaleRepository());
+
+    final sale = await provider.recordSale(
+      items: [CartItem(product: _product, quantity: 2)],
+      total: 20,
+      catalogo: const [_product],
+    );
+
+    expect(sale.id, isNotEmpty);
+    expect(provider.lastSaleAppliedInventory, isTrue);
+    expect(provider.lastSaleStockUpdates[_product.id], 3);
   });
 }

@@ -31,6 +31,12 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
+    // Inventario:
+    // - Los administradores pueden crear/editar/eliminar productos.
+    // - Los empleados solo pueden DISMINUIR `stock`. La app escribe únicamente
+    //   ese campo al cobrar (nunca el resto del producto).
+    // - Los documentos iniciales de los productos semilla los crea la app al
+    //   iniciar sesión un administrador (ver ProductProvider.seedRemoteCatalog).
     match /products/{productId} {
       allow read: if signedIn();
       allow create, delete: if isAdmin();

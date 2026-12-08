@@ -10,6 +10,7 @@ const Product _product = Product(
   category: 'Pruebas',
   description: 'Producto para probar el carrito.',
   image: 'assets/images/Logo.png',
+  stock: 5,
 );
 
 void main() {
@@ -49,6 +50,35 @@ void main() {
 
       expect(cart.items, isEmpty);
       expect(cart.total, 0.0);
+    });
+
+    test('no permite superar el stock disponible', () {
+      final cart = CartProvider();
+
+      for (var i = 0; i < 5; i++) {
+        expect(cart.add(_product), CartAddResult.added);
+      }
+
+      expect(cart.add(_product), CartAddResult.limitReached);
+      expect(cart.itemCount, 5);
+    });
+
+    test('no permite agregar productos sin stock', () {
+      final cart = CartProvider();
+      final agotado = _product.copyWith(stock: 0);
+
+      expect(cart.add(agotado), CartAddResult.outOfStock);
+      expect(cart.items, isEmpty);
+    });
+
+    test('refreshItems ajusta cantidades al inventario actual', () {
+      final cart = CartProvider();
+
+      cart.add(_product);
+      cart.add(_product);
+      cart.refreshItems([_product.copyWith(stock: 1)]);
+
+      expect(cart.itemCount, 1);
     });
   });
 

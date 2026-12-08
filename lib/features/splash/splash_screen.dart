@@ -41,6 +41,10 @@ class _SplashScreenState extends State<SplashScreen> {
     if (user != null) {
       await Future.wait([products.loadProducts(), sales.loadSales()]);
       if (!mounted) return;
+      if (user.isAdmin) {
+        await products.seedRemoteCatalog();
+        if (!mounted) return;
+      }
       Navigator.pushReplacementNamed(context, AppRoutes.home);
     } else {
       Navigator.pushReplacementNamed(context, AppRoutes.auth);

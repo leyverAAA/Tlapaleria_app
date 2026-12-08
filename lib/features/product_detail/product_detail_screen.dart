@@ -42,21 +42,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   void _addToCart(Product product) {
     final cart = context.read<CartProvider>();
-    if (product.stock <= 0 || cart.quantityOf(product.id) >= product.stock) {
+    final result = cart.add(product);
+
+    if (result != CartAddResult.added) {
+      final message = result == CartAddResult.outOfStock
+          ? 'No hay inventario disponible de ${product.name}.'
+          : 'No hay suficiente inventario de ${product.name} '
+                '(disponible: ${product.stock}).';
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              'No hay suficiente inventario de ${product.name} '
-              '(disponible: ${product.stock}).',
-            ),
-          ),
-        );
+        ..showSnackBar(SnackBar(content: Text(message)));
       return;
     }
 
-    cart.add(product);
     HapticFeedback.selectionClick();
 
     _messageTimer?.cancel();

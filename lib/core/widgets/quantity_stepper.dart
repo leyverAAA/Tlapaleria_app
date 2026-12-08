@@ -7,12 +7,16 @@ class QuantityStepper extends StatelessWidget {
   final int quantity;
   final VoidCallback onIncrease;
   final VoidCallback onDecrease;
+  final bool canIncrease;
+  final bool canDecrease;
 
   const QuantityStepper({
     super.key,
     required this.quantity,
     required this.onIncrease,
     required this.onDecrease,
+    this.canIncrease = true,
+    this.canDecrease = true,
   });
 
   @override
@@ -30,7 +34,7 @@ class QuantityStepper extends StatelessWidget {
           _StepButton(
             icon: Icons.remove_rounded,
             tooltip: 'Quitar uno',
-            onPressed: onDecrease,
+            onPressed: canDecrease ? onDecrease : null,
           ),
           Semantics(
             label: 'Cantidad $quantity',
@@ -51,7 +55,7 @@ class QuantityStepper extends StatelessWidget {
           _StepButton(
             icon: Icons.add_rounded,
             tooltip: 'Agregar uno',
-            onPressed: onIncrease,
+            onPressed: canIncrease ? onIncrease : null,
           ),
         ],
       ),
@@ -62,7 +66,7 @@ class QuantityStepper extends StatelessWidget {
 class _StepButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   const _StepButton({
     required this.icon,

@@ -11,6 +11,8 @@ import '/features/auth/auth_provider.dart';
 import '/features/catalog/product_provider.dart';
 import '/features/sales/sales_provider.dart';
 import '/features/shell/navigation_controller.dart';
+import '/models/product.dart';
+import '/models/stock_conflict.dart';
 import 'cart_provider.dart';
 
 class CartScreen extends StatelessWidget {
@@ -43,9 +45,100 @@ class CartScreen extends StatelessWidget {
     }
   }
 
+  List<CartItem> _soldItems(CartProvider cart, ProductProvider products) {
+    return cart.items.map((item) {
+      final actual = products.findById(item.product.id) ?? item.product;
+      return CartItem(product: actual, quantity: item.quantity);
+    }).toList();
+  }
+
+  Future<void> _showStockAlert(
+    BuildContext context,
+    List<StockConflict> conflicts,
+  ) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Inventario insuficiente'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Ajusta las cantidades antes de cobrar:'),
+              const SizedBox(height: 12),
+              for (final conflict in conflicts)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text(
+                    '• ${conflict.productName}: solicitado '
+                    '${conflict.requested}, disponible ${conflict.available}',
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Entendido'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showInventoryNotReady(
+    BuildContext context,
+    InventarioNoInicializadoException error,
+  ) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Inventario sin inicializar'),
+        content: Text(
+          'Todavía no existe el registro de inventario en la nube para: '
+          '${error.detalle}.\n\n'
+          'Pide a un administrador que inicie sesión para sincronizar el '
+          'catálogo antes de cobrar.',
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Entendido'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _increase(BuildContext context, CartProvider cart, Product product) {
+    final result = cart.add(product);
+    if (result == CartAddResult.added) return;
+
+    final message = result == CartAddResult.outOfStock
+        ? 'No hay inventario disponible de ${product.name}.'
+        : 'Solo hay ${product.stock} unidades disponibles de ${product.name}.';
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _checkout(BuildContext context, CartProvider cart) async {
-    final total = cart.total;
-    final itemCount = cart.itemCount;
+    final productProvider = context.read<ProductProvider>();
+    final soldItems = _soldItems(cart, productProvider);
+    final total = soldItems.fold<double>(0, (sum, item) => sum + item.subtotal);
+    final itemCount = soldItems.fold<int>(
+      0,
+      (sum, item) => sum + item.quantity,
+    );
+
+    final conflicts = productProvider.validateSale(soldItems);
+    if (conflicts.isNotEmpty) {
+      cart.refreshItems(productProvider.products);
+      await _showStockAlert(context, conflicts);
+      return;
+    }
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -74,33 +167,68 @@ class CartScreen extends StatelessWidget {
     final navigation = context.read<NavigationController>();
     final messenger = ScaffoldMessenger.of(context);
     final salesProvider = context.read<SalesProvider>();
-    final productProvider = context.read<ProductProvider>();
     final seller = context.read<AuthProvider>().currentUser;
-    final soldItems = List<CartItem>.from(cart.items);
 
-    await salesProvider.recordSale(
-      items: soldItems,
-      total: total,
-      seller: seller,
-    );
-    final guardadaEnNube = salesProvider.lastSalePersisted;
-    await productProvider.applySaleStockChanges(soldItems);
-    cart.clear();
+    try {
+      await salesProvider.recordSale(
+        items: soldItems,
+        total: total,
+        seller: seller,
+        catalogo: productProvider.products,
+      );
+      if (salesProvider.lastSaleAppliedInventory) {
+        productProvider.applyExternalStockUpdates(
+          salesProvider.lastSaleStockUpdates,
+        );
+      } else {
+        await productProvider.applySaleStockChanges(soldItems);
+      }
+      cart.clear();
 
-    if (!context.mounted) return;
-    navigation.goToHome();
-    final mensaje = guardadaEnNube
-        ? 'Venta registrada: ${formatoPrecio(total)}'
-        : 'Venta registrada solo en este dispositivo (no se pudo guardar en la nube): ${formatoPrecio(total)}';
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(mensaje)));
+      if (!context.mounted) return;
+      navigation.goToHome();
+      final guardadaEnNube = salesProvider.lastSalePersisted;
+      final mensaje = guardadaEnNube
+          ? 'Venta registrada: ${formatoPrecio(total)}'
+          : 'Venta registrada solo en este dispositivo (no se pudo guardar en la nube): ${formatoPrecio(total)}';
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(mensaje)));
+    } on StockInsuficienteException catch (error) {
+      await productProvider.loadProducts();
+      if (!context.mounted) return;
+      cart.refreshItems(productProvider.products);
+      await _showStockAlert(context, error.conflicts);
+    } on InventarioNoInicializadoException catch (error) {
+      if (!context.mounted) return;
+      await _showInventoryNotReady(context, error);
+    } catch (error) {
+      if (!context.mounted) return;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No se pudo completar la venta. Revisa tu conexión e intenta de nuevo.',
+            ),
+          ),
+        );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
+    final productProvider = context.watch<ProductProvider>();
     final navigation = context.read<NavigationController>();
+
+    var totalActual = 0.0;
+    var itemCountActual = 0;
+    for (final item in cart.items) {
+      final actual = productProvider.findById(item.product.id) ?? item.product;
+      totalActual += actual.price * item.quantity;
+      itemCountActual += item.quantity;
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -140,14 +268,19 @@ class CartScreen extends StatelessWidget {
                     separatorBuilder: (_, index) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final item = cart.items[index];
+                      final actual =
+                          productProvider.findById(item.product.id) ??
+                          item.product;
+                      final disponible = actual.stock < 0 ? 0 : actual.stock;
                       return _CartItemCard(
-                        productName: item.product.name,
-                        category: item.product.category,
-                        imagePath: item.product.image,
-                        unitPrice: item.product.price,
+                        productName: actual.name,
+                        category: actual.category,
+                        imagePath: actual.image,
+                        unitPrice: actual.price,
                         quantity: item.quantity,
-                        subtotal: item.subtotal,
-                        onIncrease: () => cart.add(item.product),
+                        subtotal: actual.price * item.quantity,
+                        availableStock: disponible,
+                        onIncrease: () => _increase(context, cart, actual),
                         onDecrease: () => cart.decrease(item.product),
                         onRemove: () => cart.remove(item.product),
                       );
@@ -155,8 +288,8 @@ class CartScreen extends StatelessWidget {
                   ),
                 ),
                 _CheckoutBar(
-                  itemCount: cart.itemCount,
-                  total: cart.total,
+                  itemCount: itemCountActual,
+                  total: totalActual,
                   onCheckout: () => _checkout(context, cart),
                 ),
               ],
@@ -172,6 +305,7 @@ class _CartItemCard extends StatelessWidget {
   final double unitPrice;
   final int quantity;
   final double subtotal;
+  final int availableStock;
   final VoidCallback onIncrease;
   final VoidCallback onDecrease;
   final VoidCallback onRemove;
@@ -183,6 +317,7 @@ class _CartItemCard extends StatelessWidget {
     required this.unitPrice,
     required this.quantity,
     required this.subtotal,
+    required this.availableStock,
     required this.onIncrease,
     required this.onDecrease,
     required this.onRemove,
@@ -231,9 +366,27 @@ class _CartItemCard extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      '${formatoPrecio(unitPrice)} c/u',
-                      style: Theme.of(context).textTheme.bodySmall,
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          '${formatoPrecio(unitPrice)} c/u',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        Text(
+                          availableStock <= 0
+                              ? 'Sin stock'
+                              : 'Disponible: $availableStock',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: availableStock <= 0
+                                    ? AppColors.danger
+                                    : AppColors.inkMuted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -251,6 +404,7 @@ class _CartItemCard extends StatelessWidget {
             children: [
               QuantityStepper(
                 quantity: quantity,
+                canIncrease: quantity < availableStock,
                 onIncrease: onIncrease,
                 onDecrease: onDecrease,
               ),

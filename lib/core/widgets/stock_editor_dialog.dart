@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '/core/theme/app_theme.dart';
 import '/core/widgets/product_image_tile.dart';
+import '/features/cart/cart_provider.dart';
 import '/features/catalog/product_provider.dart';
 import '/models/product.dart';
 
@@ -73,8 +74,10 @@ class _StockEditorDialogState extends State<_StockEditorDialog> {
     });
 
     try {
-      await context.read<ProductProvider>().updateStock(widget.product, parsed);
+      final provider = context.read<ProductProvider>();
+      await provider.updateStock(widget.product, parsed);
       if (!mounted) return;
+      context.read<CartProvider>().refreshItems(provider.products);
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;

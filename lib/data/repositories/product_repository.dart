@@ -26,31 +26,76 @@ class ProductRepository {
 
   /// Obtiene los productos locales y los combina por clave normalizada con los
   /// documentos de Firestore, priorizando los datos remotos (incluyendo stock).
+  ///
+  /// La fusión es por campo: un documento remoto parcial (por ejemplo, solo
+  /// `stock` y `nombre` para un producto semilla) conserva los datos locales
+  /// que no vengan en Firestore.
   Future<List<Product>> obtenerProductos() async {
     final porClave = <String, Product>{};
+    final porId = <String, Product>{};
 
     for (final producto in await obtenerProductosLocales()) {
       porClave[_clave(producto.name)] = producto;
+      porId[producto.id] = producto;
     }
 
     final ref = _productosRef;
     if (ref != null) {
       try {
-        final snapshot = await ref.orderBy('nombre').get();
+        final snapshot = await ref.get();
         for (final doc in snapshot.docs) {
           final data = doc.data();
-          final nombre = (data['nombre'] as String?) ?? '';
-          final clave = _clave(nombre);
+          final nombreRemoto =
+              ((data['nombre'] ?? data['name']) as String?)?.trim() ?? '';
+          final local = porId[doc.id] ?? porClave[_clave(nombreRemoto)];
 
           // Los productos semilla se eliminan con un documento "tombstone"
           // para que no vuelvan a aparecer al recargar el catálogo local.
           if (data['eliminado'] == true) {
-            porClave.remove(clave);
+            if (local != null) {
+              porClave.remove(_clave(local.name));
+              porId.remove(local.id);
+            }
+            if (nombreRemoto.isNotEmpty) {
+              porClave.remove(_clave(nombreRemoto));
+            }
+            porId.remove(doc.id);
             continue;
           }
 
           final remoto = Product.fromMap(doc.id, data, esLocal: false);
-          porClave[_clave(remoto.name)] = remoto;
+          final fusionado = local == null
+              ? remoto
+              : local.copyWith(
+                  id: doc.id,
+                  name: nombreRemoto.isEmpty ? local.name : remoto.name,
+                  price: _tieneAlgunCampo(data, const ['precio', 'price'])
+                      ? remoto.price
+                      : local.price,
+                  category:
+                      _tieneAlgunCampo(data, const ['categoria', 'category'])
+                      ? remoto.category
+                      : local.category,
+                  description:
+                      _tieneAlgunCampo(data, const [
+                        'descripcion',
+                        'description',
+                      ])
+                      ? remoto.description
+                      : local.description,
+                  image: _tieneAlgunCampo(data, const ['rutaImagen', 'image'])
+                      ? remoto.image
+                      : local.image,
+                  stock: _stockDe(data) ?? local.stock,
+                  esLocal: false,
+                );
+
+          if (local != null) {
+            porClave.remove(_clave(local.name));
+            if (local.id != fusionado.id) porId.remove(local.id);
+          }
+          porClave[_clave(fusionado.name)] = fusionado;
+          porId[fusionado.id] = fusionado;
         }
       } catch (e) {
         debugPrint('No se pudo sincronizar catálogo con Firestore: $e');
@@ -58,6 +103,29 @@ class ProductRepository {
     }
 
     return porClave.values.toList();
+  }
+
+  /// Crea en Firestore los documentos de los productos semilla que todavía no
+  /// existen en la nube. Solo debe invocarse con una sesión de administrador.
+  Future<int> sembrarProductosFaltantes(List<Product> productos) async {
+    final ref = _productosRef;
+    if (ref == null || productos.isEmpty) return 0;
+
+    final faltantes = <Product>[];
+    for (final producto in productos) {
+      if (!producto.esLocal) continue;
+      final doc = await ref.doc(producto.id).get();
+      if (!doc.exists) faltantes.add(producto);
+    }
+
+    if (faltantes.isEmpty) return 0;
+
+    final batch = FirebaseFirestore.instance.batch();
+    for (final producto in faltantes) {
+      batch.set(ref.doc(producto.id), producto.toMap());
+    }
+    await batch.commit();
+    return faltantes.length;
   }
 
   /// Crea un nuevo producto en Firestore (solo administrador).
@@ -109,6 +177,15 @@ class ProductRepository {
   }
 
   /// Descuenta en Firestore el inventario vendido tras cobrar una venta.
+  ///
+  /// Solo se escribe el campo `stock` para que las reglas permitan a los
+  /// empleados disminuir inventario sin poder modificar precios ni datos del
+  /// producto. Se usa `FieldValue.increment` para no pisar ventas hechas desde
+  /// otros dispositivos mientras esta escritura estuvo en cola.
+  ///
+  /// La validación atómica principal se hace en `SaleRepository`; este método
+  /// es el respaldo cuando la transacción no pudo ejecutarse (por ejemplo, sin
+  /// conexión).
   Future<void> descontarStockBatch(
     Map<String, int> cantidadesVendidas,
     List<Product> catalogoActual,
@@ -116,23 +193,13 @@ class ProductRepository {
     final ref = _productosRef;
     if (ref == null || cantidadesVendidas.isEmpty) return;
 
+    final idsValidos = {for (final producto in catalogoActual) producto.id};
     final batch = FirebaseFirestore.instance.batch();
     for (final entry in cantidadesVendidas.entries) {
-      final producto = catalogoActual
-          .where((p) => p.id == entry.key)
-          .firstOrNull;
-      if (producto == null) continue;
-      final nuevoStock = (producto.stock - entry.value).clamp(0, 999999);
-      final docRef = ref.doc(producto.id);
-      if (producto.esLocal) {
-        batch.set(
-          docRef,
-          producto.copyWith(stock: nuevoStock).toMap(),
-          SetOptions(merge: true),
-        );
-      } else {
-        batch.set(docRef, {'stock': nuevoStock}, SetOptions(merge: true));
-      }
+      if (!idsValidos.contains(entry.key) || entry.value <= 0) continue;
+      batch.set(ref.doc(entry.key), {
+        'stock': FieldValue.increment(-entry.value),
+      }, SetOptions(merge: true));
     }
     await batch.commit();
   }
@@ -194,4 +261,13 @@ class ProductRepository {
       .replaceAll('ú', 'u')
       .replaceAll('ü', 'u')
       .replaceAll('ñ', 'n');
+
+  bool _tieneAlgunCampo(Map<String, dynamic> data, List<String> campos) =>
+      campos.any(data.containsKey);
+
+  int? _stockDe(Map<String, dynamic> data) {
+    final raw = data['stock'] ?? data['inventario'] ?? data['cantidad'];
+    if (raw is num) return raw.toInt();
+    return int.tryParse(raw?.toString() ?? '');
+  }
 }

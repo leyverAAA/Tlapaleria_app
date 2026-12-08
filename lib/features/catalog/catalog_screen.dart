@@ -48,23 +48,19 @@ class _CatalogScreenState extends State<CatalogScreen> {
   void _addProduct(Product product) {
     final cart = context.read<CartProvider>();
     final messenger = ScaffoldMessenger.of(context);
-    final currentQty = cart.quantityOf(product.id);
+    final result = cart.add(product);
 
-    if (product.stock <= 0 || currentQty >= product.stock) {
+    if (result != CartAddResult.added) {
+      final message = result == CartAddResult.outOfStock
+          ? 'No hay inventario disponible de ${product.name}.'
+          : 'No hay suficiente inventario de ${product.name} '
+                '(disponible: ${product.stock}).';
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              'No hay suficiente inventario de ${product.name} '
-              '(disponible: ${product.stock}).',
-            ),
-          ),
-        );
+        ..showSnackBar(SnackBar(content: Text(message)));
       return;
     }
 
-    cart.add(product);
     final navigation = context.read<NavigationController>();
     messenger
       ..hideCurrentSnackBar()
