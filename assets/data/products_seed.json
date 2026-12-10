@@ -70,5 +70,149 @@
     "descripcion": "Casco protector industrial de alta resistencia.",
     "rutaImagen": "assets/images/products/casco.png",
     "stock": 12
+  },
+  {
+    "id": "9",
+    "nombre": "Pinzas de electricista",
+    "precio": 95.0,
+    "categoria": "Herramientas",
+    "descripcion": "Pinzas de electricista de 8 pulgadas con mango aislado.",
+    "rutaImagen": "assets/images/products/pinzas.png",
+    "stock": 22
+  },
+  {
+    "id": "10",
+    "nombre": "Serrucho de costilla",
+    "precio": 110.0,
+    "categoria": "Herramientas",
+    "descripcion": "Serrucho de 16 pulgadas con dientes templados y mango ergonómico.",
+    "rutaImagen": "assets/images/products/serrucho.png",
+    "stock": 14
+  },
+  {
+    "id": "11",
+    "nombre": "Nivel de burbuja",
+    "precio": 130.0,
+    "categoria": "Medición",
+    "descripcion": "Nivel de aluminio de 24 pulgadas con tres burbujas.",
+    "rutaImagen": "assets/images/products/nivel.png",
+    "stock": 10
+  },
+  {
+    "id": "12",
+    "nombre": "Desarmador de cruz",
+    "precio": 35.0,
+    "categoria": "Herramientas",
+    "descripcion": "Desarmador Phillips de 6 pulgadas con mango antideslizante.",
+    "rutaImagen": "assets/images/products/desarmador_cruz.png",
+    "stock": 28
+  },
+  {
+    "id": "13",
+    "nombre": "Brocha 3 pulgadas",
+    "precio": 40.0,
+    "categoria": "Pinturas",
+    "descripcion": "Brocha de cerda natural de 3 pulgadas para esmaltes y vinílicas.",
+    "rutaImagen": "assets/images/products/brocha.png",
+    "stock": 35
+  },
+  {
+    "id": "14",
+    "nombre": "Rodillo 9 pulgadas",
+    "precio": 65.0,
+    "categoria": "Pinturas",
+    "descripcion": "Rodillo de felpa de 9 pulgadas con mango y armazón metálico.",
+    "rutaImagen": "assets/images/products/rodillo.png",
+    "stock": 20
+  },
+  {
+    "id": "15",
+    "nombre": "Clavos 2 pulgadas (1 kg)",
+    "precio": 55.0,
+    "categoria": "Fijación",
+    "descripcion": "Clavos de acero de 2 pulgadas para madera, bolsa de 1 kg.",
+    "rutaImagen": "assets/images/products/clavos.png",
+    "stock": 40
+  },
+  {
+    "id": "16",
+    "nombre": "Taquetes plásticos (50 pzas)",
+    "precio": 38.0,
+    "categoria": "Fijación",
+    "descripcion": "Paquete de 50 taquetes de expansión para muro de concreto o tabique.",
+    "rutaImagen": "assets/images/products/taquetes.png",
+    "stock": 45
+  },
+  {
+    "id": "17",
+    "nombre": "Lentes de seguridad",
+    "precio": 45.0,
+    "categoria": "Protección",
+    "descripcion": "Lentes protectores transparentes con micas resistentes a impactos.",
+    "rutaImagen": "assets/images/products/lentes.png",
+    "stock": 30
+  },
+  {
+    "id": "18",
+    "nombre": "Llana de albañil",
+    "precio": 75.0,
+    "categoria": "Construcción",
+    "descripcion": "Llana metálica de 11 pulgadas para acabados de mezcla y yeso.",
+    "rutaImagen": "assets/images/products/llana.png",
+    "stock": 12
+  },
+  {
+    "id": "19",
+    "nombre": "Cinta teflón",
+    "precio": 12.0,
+    "categoria": "Plomería",
+    "descripcion": "Cinta selladora de teflón de 3/4 de pulgada para roscas de tubería.",
+    "rutaImagen": "assets/images/products/cinta_teflon.png",
+    "stock": 60
+  },
+  {
+    "id": "20",
+    "nombre": "Codo PVC 90 grados",
+    "precio": 9.0,
+    "categoria": "Plomería",
+    "descripcion": "Codo de PVC hidráulico de 1/2 pulgada a 90 grados.",
+    "rutaImagen": "assets/images/products/codo_pvc.png",
+    "stock": 55
+  },
+  {
+    "id": "21",
+    "nombre": "Cinta de aislar",
+    "precio": 22.0,
+    "categoria": "Eléctrico",
+    "descripcion": "Cinta aislante de vinil negra de 18 mm por 10 metros.",
+    "rutaImagen": "assets/images/products/cinta_aislar.png",
+    "stock": 50
+  },
+  {
+    "id": "22",
+    "nombre": "Foco LED 9 W",
+    "precio": 35.0,
+    "categoria": "Eléctrico",
+    "descripcion": "Foco LED de 9 watts, luz blanca y base E27.",
+    "rutaImagen": "assets/images/products/foco_led.png",
+    "stock": 48
+  },
+  {
+    "id": "23",
+    "nombre": "Extensión eléctrica 4 m",
+    "precio": 120.0,
+    "categoria": "Eléctrico",
+    "descripcion": "Extensión de uso rudo de 4 metros con multicontacto de 3 salidas.",
+    "rutaImagen": "assets/images/products/extension.png",
+    "stock": 16
+  },
+  {
+    "id": "24",
+    "nombre": "Candado de acero 40 mm",
+    "precio": 95.0,
+    "categoria": "Ferretería",
+    "descripcion": "Candado de acero de 40 mm con dos llaves.",
+    "rutaImagen": "assets/images/products/candado.png",
+    "stock": 18
   }
 ]
