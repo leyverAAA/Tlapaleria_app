@@ -10,7 +10,10 @@ plugins {
 android {
     namespace = "com.example.tlapaleria_app"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // Fijado a la versión que ya viene instalada en los runners de GitHub Actions
+    // (ubuntu-latest). Así Gradle no intenta descargar el NDK 28.2 en cada build,
+    // descarga que se corrompía en CI. La app no compila código nativo propio.
+    ndkVersion = "27.3.13750724"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
